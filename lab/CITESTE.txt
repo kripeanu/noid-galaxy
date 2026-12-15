@@ -1,0 +1,38 @@
+NOID Gravity Lab 0.2 pentru Windows
+Diagnostic Suprnova și test WebGPU
+
+Cum pornești
+
+1. Oprește versiunea veche cu Ctrl+C în terminal și închide vechea filă.
+2. Din rădăcina repository-ului rulează python lab/build.py, apoi intră în folderul lab în PowerShell. Ai nevoie de Node.js 22 sau mai nou (testat cu 24). Nu sunt necesare drepturi de administrator sau npm install.
+3. Rulează comanda
+
+   node bridge.mjs
+
+4. Lasă terminalul deschis. În Chrome sau Edge, deschide adresa completă http://127.0.0.1 cu portul afișat în terminal. Portul se poate schimba la fiecare pornire. Verifică dacă scrie Gravity Lab 0.2. Deschiderea directă a fișierului HTML permite doar testul offline.
+
+01. Verifică legătura
+
+Lasă „Automat · EU / EU-2”, apasă „Verifică legătura” și ține fila vizibilă. Poți face această verificare înaintea testului GPU. Se deschide o conexiune la Suprnova, care va vedea IP-ul și identificatorul aplicației. Nu se transmite o adresă de wallet și nu pornește miningul.
+
+DNS OK indică găsirea serverului. TCP OK arată că s-a deschis conexiunea. TLS OK confirmă legătura securizată. SUBSCRIBE OK înseamnă că serverul a răspuns la prima cerere Stratum. Aici se oprește verificarea. În modul automat, pentru anumite probleme de rețea înainte de autorizare, aplicația încearcă o dată și EU-2. La succes, rămâne selectat serverul care a răspuns.
+
+Pentru ajutor folosește „Copiază diagnosticul”. Trimite doar textul rezultat, fără capturi cu informații personale. Nu dezactiva antivirusul, firewall-ul sau verificarea certificatelor.
+
+02. Verificarea locală, dacă vrei să continui
+
+Apasă „Rulează testul local”. Așteaptă rezultatele 6/6 pentru CPU și 6/6 pentru WebGPU. Cele trei căutări istorice includ intenționat soluția într-un interval mic. Testul măsoară viteza locală pe date cunoscute. Nu trimite share-uri. Atât acest test cât și cel de la pasul 03 pot încălzi placa video și consumă energie. Oprește alte programe de mining înainte.
+
+03. Probă opțională de mining real
+
+Continuă numai pe dispozitivul tău, dacă dorești. Introdu exclusiv adresa publică de primire NOID de forma o1… și verific-o. Nu introduce fraza de recuperare, o cheie privată, o parolă sau un fișier de wallet. Suprnova va vedea adresa publică, IP-ul și numele workerului gravityLab. Bifează acordul și apasă „Testează la Suprnova”. Supraveghează testul.
+
+AUTHORIZE OK indică acceptarea adresei și a workerului. Expirarea timpului de răspuns nu dovedește un refuz. „Acceptate 1” reprezintă confirmarea unui share de către pool. Nu garantează o plată. Dacă întâmpini probleme, copiază din nou diagnosticul din prima secțiune după proba reală. Jurnalul se actualizează și nu include adresa.
+
+Sesiunea de mining se încheie la prima acceptare, la trei respingeri, după cel mult trei minute, la ascunderea filei sau când apeși „Oprește testul”. Dacă pagina nu mai comunică, serverul închide sesiunea după circa șase secunde. Ctrl+C în terminal închide serverul local.
+
+Detalii
+
+Serverul ascultă numai pe 127.0.0.1. Folosește TLS pe portul 3341 pentru noid.suprnova.cc sau stratum-eu2.suprnova.cc. Folosește dificultatea implicită a pool-ului și pragul fiecărui job. Autorizarea are un termen separat de 30 de secunde de la trimiterea cererii. Protocolul este descris la https://noid.suprnova.cc/StratumProtocol
+
+Prototip independent, separat de joc. Conexiunea și reacțiile la întârzieri, refuzuri și acceptări au fost testate local cu un server TLS simulat. Într-o probă separată pe laptop, Suprnova a acceptat un share. Plata nu a fost verificată. Codul și licențele se află în folderul lab. Comenzile opționale din acel folder sunt python build.py pentru regenerarea paginii și node ref.cjs pentru verificarea CPU.
