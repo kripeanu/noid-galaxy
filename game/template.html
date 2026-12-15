@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang=en><head><meta charset="utf-8"><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>NOID Gravity · Afterglow</title>
+<!-- NOID Gravity / Afterglow. Independent flight simulation. Uses assets and code from NOID Gravity and Crystal Drift, December 2026.
+LICENSE
+-->
+<style>
+@font-face{font-family:Space;src:url(type.woff2)}
+:root{--a:#88ffdb;--ink:#f6fbff;--line:#bceeff33;--m:#a8bccc;--pad:5vw;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#020a13;color:var(--ink);font:500 16px Space,Arial,sans-serif;margin:0;overscroll-behavior:none;overflow:hidden;touch-action:none;user-select:none}
+canvas,#mist{position:absolute;inset:0;width:100%;height:100%}
+#mist{pointer-events:none;background:linear-gradient(90deg,#020915ef,#020815b5 25%,transparent 60%),linear-gradient(0deg,#010713de 0%,transparent 34%,transparent 74%,#010914ad)}
+button{background:none;border:0;cursor:pointer;font:inherit;padding:0;color:inherit;transition:color .2s,background .2s,transform .2s}
+button:hover,button:focus-visible{color:var(--a)}button:focus-visible{outline:2px solid #fff;outline-offset:4px}button:active{transform:scale(.97)}
+button,header,nav,.flex,footer,#actions{display:flex;align-items:center;justify-content:center;gap:12px}
+[hidden]{display:none!important}header,footer{position:absolute;left:var(--pad);right:var(--pad);justify-content:space-between}header{top:0;height:clamp(68px,10vh,94px);border-bottom:1px solid #b3efff21}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#brand{font-size:clamp(17px,1.65vw,29px);font-weight:650;letter-spacing:-.05em;gap:9px}#brand svg{color:var(--a);width:1.5em;height:1.5em;filter:drop-shadow(0 0 8px #63ffd86b)}#brand strong{color:var(--a)}
+nav{height:100%;gap:3vw;position:absolute;left:50%;transform:translateX(-50%)}nav button{height:100%;color:#c2cfdf;font-size:clamp(14px,1.03vw,19px);position:relative;gap:8px}nav button[aria-current=true]{color:var(--a)}nav button[aria-current=true]:after{position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--a);content:"";box-shadow:0 0 14px #43facd}
+nav svg{width:17px}.round{width:42px;height:42px;border-radius:50%;background:#07182d5c;border:1px solid var(--line)}.round:hover{background:#1d394b99}
+#deck{position:absolute;left:var(--pad);top:49%;transform:translateY(-50%);width:38vw;max-width:660px}
+.meta,small,.pill{font:600 clamp(10px,.83vw,15px)/1.45 monospace;letter-spacing:.15em;color:var(--a);text-transform:uppercase}
+#eyebrow{display:flex;align-items:center;gap:12px}#eyebrow:before{content:"";width:32px;height:2px;background:var(--a);box-shadow:0 0 12px var(--a)}
+h1{font-size:min(7.5vw,12vh);line-height:.92;margin:.24em 0;letter-spacing:-.072em;font-weight:650}h1 span{color:var(--a)}
+p{font-size:clamp(15px,1.24vw,22px);color:#c9dbe5;line-height:1.5;max-width:24em;margin:1em 0 1.55em}
+#actions{justify-content:flex-start;flex-wrap:wrap}#launch,.alt{border-radius:10px;padding:0 1.35em;height:clamp(48px,6.5vh,68px);font-size:clamp(14px,1.14vw,20px);font-weight:680}
+#launch{color:#021916;background:var(--a);box-shadow:0 4px 42px #5effcd29}#launch:hover{background:white;transform:translateY(-2px)}.alt{background:#08202e85;border:1px solid #b1e8ff52}.alt[aria-pressed=true]{color:#ffc285;border-color:#ffb261}#tip{margin-top:1.5em;color:#b0c6d9;font-size:clamp(12px,.95vw,17px)}#tip b{color:var(--ink)}
+footer{bottom:4%;padding-top:2.6vh;border-top:1px solid var(--line);color:var(--m);font-size:clamp(12px,1vw,18px)}
+footer .flex{gap:18px}#sectorName{color:white;font-weight:600;font-size:1.18em}#browse small{display:block;font-size:.78em;margin-bottom:3px}#browse>div{min-width:12em}
+#dots{gap:6px}#dots button{width:34px;height:36px}#dots button:after{content:"";width:100%;height:3px;background:#e4f5ff40}#dots button.on:after{background:var(--a);box-shadow:0 0 10px #8cffd9a9}
+#sim{gap:8px}#sim svg{color:var(--a);width:18px}
+#pick{display:flex;gap:14px;padding-bottom:25px}#pick button{height:38px;width:38px;border-radius:50%;background:var(--h);border:6px solid #061123;outline:1px solid #cddfff45}#pick button.on{outline:2px solid white}
+#waypoints{position:absolute;inset:0;pointer-events:none}#waypoints button{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:15vw;height:15vw}#waypoints label{position:absolute;top:91%;white-space:nowrap;text-shadow:0 2px 8px black;cursor:pointer;background:#041121b8;border-radius:6px;border:1px solid var(--line);padding:6px 10px;font-size:clamp(12px,1.07vw,18px)}#waypoints .on label{border-color:var(--a);color:var(--a)}
+#ingame header{border:none}body.flight header{height:9%;border:0;pointer-events:none;left:3%;right:3%}body.flight header button{pointer-events:auto}
+#hud{position:absolute;inset:0;pointer-events:none}#data{position:absolute;top:4.5%;left:50%;transform:translate(-50%,-50%);gap:22px;font-size:clamp(13px,1.3vw,21px);text-shadow:0 1px 6px black}
+#hp{display:flex;gap:4px}#hp i{display:block;transform:skewX(-15deg);width:17px;height:13px;background:var(--a)}
+#prompt{position:absolute;bottom:3.2%;left:50%;transform:translateX(-50%);padding:11px 19px;text-align:center;white-space:nowrap;background:#010c18dc;border:1px solid var(--line);border-radius:13px;min-width:310px;max-width:96vw}
+#meter{height:4px;overflow:hidden;background:#34627680;margin-top:9px;border-radius:4px}#bar{height:100%;width:0;background:var(--a)}
+#hint{font-size:clamp(13px,1.1vw,18px)}#pct{color:var(--a);font-weight:bold}
+#pausePanel{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#020812cd;backdrop-filter:blur(6px)}
+h2{font-size:clamp(28px,4vw,70px);margin:12px auto 24px;letter-spacing:-.05em}
+@media(max-width:960px){:root{--pad:3.5vw}nav{gap:2vw}nav svg{display:none}#deck{width:43vw}.round{height:36px;width:36px}#actions{gap:6px}#launch,.alt{padding:0 1em}footer .flex{gap:9px}}
+@media(max-height:590px) and (orientation:landscape){header{height:13%}body.flight header{height:13%}#data{top:6.5%}h1{font-size:11vh;margin:.2em 0}p{font-size:clamp(11px,3.15vh,15px);margin:.6em 0 1em}footer{bottom:2%;padding-top:1vh}#tip{font-size:10px;margin-top:7px}.meta,small{font-size:9px}#launch,.alt{font-size:12px;height:34px;padding:0 12px}.round{width:31px;height:31px}svg{width:16px;height:16px}#prompt{bottom:1%;padding:5px 10px}#meter{margin-top:4px}#pick{padding-bottom:12px}#pick button{width:25px;height:25px}nav button{font-size:12px}#brand{font-size:15px}#deck{width:43%;top:49%}#hint{font-size:11px}#actions{gap:6px}}
+@media(max-aspect-ratio: 1/1){:root{--pad:5vw}nav{top:100%;height:40px;gap:8vw}nav button{white-space:nowrap;font-size:14px}header{height:7.6%}#deck{width:90vw;top:auto;bottom:13%;transform:none}h1{font-size:min(11vw,6.4vh);margin:.26em 0}h1 br{display:none}h1 span:before{content:" "}p{font-size:clamp(12px,1.76vh,18px);max-width:32em;margin:.5em 0 1em}#tip{margin-top:10px;font-size:12px}footer{bottom:1.8%;padding-top:1.25vh;font-size:10px}#dots{display:none}#sim{font-size:10px;max-width:30%;line-height:1.4}#sim svg{display:none}#browse>div{min-width:9.4em}#launch,.alt{height:5.4vh;font-size:14px}.meta{font-size:10px}#mist{background:linear-gradient(0deg,#020a16 6%,#020a16dc 34%,transparent 64%,#010b18a8)}#waypoints button{width:21vw;height:21vw}#waypoints label{font-size:10px;padding:4px}#waypoints button:first-child label{top:100%}#pick{padding-bottom:1.6vh}#pick button{height:30px;width:30px}#data{top:12%;gap:14px}#prompt{bottom:9%}#hint{white-space:normal}body.flight header{top:0}#deck{max-width:none}}
+@media(max-height:700px) and (orientation:portrait){p{font-size:12px;margin:6px 0 9px}#deck{bottom:12%}#tip{margin-top:6px;font-size:10px}#brand{font-size:16px}#launch,.alt{height:34px;font-size:12px}.round{width:30px;height:30px}nav button{font-size:12px}nav{height:30px}}
+@media(max-height:560px) and (orientation:landscape){#data{gap:9px;font-size:12px}#hp i{width:11px;height:10px}#brand{font-size:13px}#tip{max-width:95%}#sectorName{font-size:13px}#dots button{width:22px}}
+@media(max-width:740px) and (orientation:landscape){#data{left:48%}#sim{font-size:9px}nav button{font-size:10px}#deck{width:45vw}#brand{font-size:12px}#actions button{font-size:11px;padding:0 7px}#tip{font-size:9px}#waypoints label{font-size:10px}#dots{display:none}}
+@media (max-width:370px) and (orientation:portrait){#sim{max-width:87px;font-size:9px}#tip{font-size:10px}#actions button{padding:0 10px}#brand{font-size:15px}nav{gap:6vw}nav button{font-size:12px}}
+</style></head>
+<body>
+<canvas id="sky"></canvas><div id="mist"></div>
+<div id="waypoints" hidden></div>
+<header><button id="brand" aria-label="NOID Gravity flight deck"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" stroke-width="2.6"/><path d="M12 13l5-4v14" stroke-width="3.5"/></svg><span>NOID <strong>Gravity</strong></span></button>
+<nav id="tabs"><button id="home"><svg viewBox="0 0 24 24"><path d="m3 21 9-18 9 18-9-5Z"/></svg>Flight deck</button><button id="map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-36 12 12)"/><circle cx="6" cy="6" r="1"/></svg>Star map</button><button id="bay"><svg viewBox="0 0 24 24"><path d="M2 21V8l10-5 10 5v13M6 21V11h12v10M6 15h12M6 19h12"/></svg>Hangar</button></nav>
+<div class="flex"><button id="sound" class="round" aria-label="Enable sound"></button><button id="full" class="round" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12 0h6v-6"/></svg></button><button id="pause" class="round" hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button></div></header>
+<section id="deck">
+<div class="meta" id="eyebrow"></div><h1 id="title"></h1><p id="copy"></p><div id="pick" hidden></div><div id="actions"><button id="launch"></button><button class="alt" id="extra"></button></div><div id="tip"></div>
+</section>
+<footer id="foot"><div class="flex" id="browse"><button class="round" id="prev" aria-label="Previous sector"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button class="round" id="next" aria-label="Next sector"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button><div><small id="sectorID"></small><span id="sectorName"></span></div></div><div id="dots" class="flex"></div><div id="sim" class="flex"><svg viewBox="0 0 24 24"><path d="M12 3 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Simulation · No real mining</div></footer>
+<div id="hud" hidden><div class="flex" id="data"><div id="hp"></div><span id="timer"></span><span id="pct"></span></div><div id="prompt"><div id="hint"></div><div id="meter"><div id="bar"></div></div></div></div>
+<div id="pausePanel" hidden><div><small>Flight paused</small><h2 id="pausedTitle"></h2><div class="flex"><button class="alt" id="resume">Resume</button><button class="alt" id="retry">Restart</button><button class="alt" id="leave">Flight deck</button></div></div></div>
+<script>
+'use strict';
+/*code*/
+</script></body></html>
