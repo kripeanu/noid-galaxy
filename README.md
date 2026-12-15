@@ -32,6 +32,16 @@ Open **`game/NOID-Gravity-Afterglow.html`** in a browser. The build embeds the a
 
 All three sectors have an Expert mode. The hangar, sector map, best times and short Gravity Academy tips are in the [game source](game/).
 
+## Rift preview · Event Horizon
+
+Try a separate December visual experiment with a follow camera, a luminous accretion disk and two additional fragments orbiting the black hole. Press **C** during a landscape flight to switch to the wide view. The rocks marked in amber can damage your ship. The crystals drifting past the camera are scenery.
+
+```sh
+python game/build.py --rift
+```
+
+Open **`game/NOID-Gravity-Rift.html`** and launch Event Horizon. Its scores and settings are separate from Afterglow. The preview works offline and performs no mining. [Preview notes and checks](game/README.md#rift-preview).
+
 ## What the mining experiment showed
 
 The [Gravity Lab](lab/) prototype runs Poseidon2b in a WebGPU compute shader. A JavaScript CPU reference checks the results. A local Node.js bridge handles the pool connection.

@@ -1,12 +1,13 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import subprocess,sys
+import os, subprocess, sys
 pw=sync_playwright().start()
-b=pw.chromium.launch(executable_path=__import__('os').environ.get('CHROME'),args=['--disable-gpu','--no-sandbox'])
+b=pw.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--disable-gpu','--no-sandbox'])
 p=b.new_page(viewport={'width':1280,'height':720})
 p.on('pageerror',lambda e:print('ERROR',e,flush=True))
 p.add_init_script("window.requestAnimationFrame=f=>window.advance=f")
-p.goto(Path('NOID-Gravity-Afterglow.html').resolve().as_uri())
+variant = 'Rift' if '--rift' in sys.argv else 'Afterglow'
+p.goto(Path(f'NOID-Gravity-{variant}.html').resolve().as_uri())
 ev=p.evaluate
 ev("async()=>{await document.fonts.ready;await Promise.all([sun,flare,disc,bg].map(x=>x.decode()));size();advance(0)}")
 def snap(name):

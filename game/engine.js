@@ -46,7 +46,7 @@ let t = 0,
   until = 0,
   limit = 80,
   flip = -100,
-  level = 0,
+  level = rift ? 2 : 0,
   paint = 0,
   turn = 0.3,
   px = 0,
@@ -60,17 +60,15 @@ let t = 0,
   arms = 0,
   stats = {},
   lastStamp = 0,
-  turnStart = null,
-  camX = 0,
-  camY = 0,
-  zoom = 1;
+  turnStart = null;
+const storageKey = rift ? "ng-rift-preview-1" : "ng-afterglow-1";
 const nodes = [
   [737, 309],
   [1113, 202],
   [1183, 491],
 ];
 try {
-  let a = JSON.parse(localStorage.getItem("ng-afterglow-1"));
+  let a = JSON.parse(localStorage.getItem(storageKey));
   if (a) {
     stats = a.stats || {};
     paint = liveries[a.paint] ? a.paint : 0;
@@ -80,7 +78,7 @@ try {
 function save() {
   try {
     localStorage.setItem(
-      "ng-afterglow-1",
+      storageKey,
       JSON.stringify({ stats, paint, hard }),
     );
   } catch {}
@@ -118,6 +116,7 @@ function hazards(q) {
       [513, 407, 50],
     ];
   if (hard) list.push([397 + 65 * sin(q), 395 + 200 * sin(1.83 * q), 25]);
+  if (rift && level === 2) list.push(...rift.fragments(q));
   return list;
 }
 function notify(s) {
@@ -125,6 +124,7 @@ function notify(s) {
   until = clock + 1.5;
 }
 function launch(jump = true) {
+  if (rift) rift.reset();
   ship = { x: 306, y: 405, vx: 0, vy: 0, a: 0, thrust: 0 };
   ore = 0;
   hull = hard ? 2 : 3;
@@ -304,7 +304,12 @@ function renderFlight(dt) {
   }
   for (let [x, y, r] of hazards(q)) {
     if (r === 50) {
-      well(x, y, 49, q);
+      if (rift) rift.lens(x, y, 50, q);
+      else well(x, y, 49, q);
+      continue;
+    }
+    if (rift && level === 2) {
+      rift.debris(x, y, r, q);
       continue;
     }
     glow(x, y, r * 2.35, "#ff5e19", 0.77);
@@ -438,6 +443,7 @@ function renderFlight(dt) {
     line(a.x, a.y, b.x, b.y, liveries[paint][1], (i / trail.length) * 4);
   }
   c.globalAlpha = 1;
+  if (rift && level === 2) rift.wake(s);
   model(
     s.x,
     s.y,

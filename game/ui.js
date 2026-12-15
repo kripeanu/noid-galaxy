@@ -33,9 +33,10 @@ function size() {
   }
 }
 function screenToGame(x, y) {
-  return vert
+  const point = vert
     ? { x: (y - oy) / S, y: (ox - x) / S }
     : { x: (x - ox) / S, y: (y - oy) / S };
+  return rift && level === 2 && !vert ? rift.unproject(point) : point;
 }
 function nav(m) {
   if (engine) engine.gain.value = 0;
@@ -81,6 +82,7 @@ liveries.forEach(([name, col], i) => {
 });
 function show() {
   soundtrack();
+  if (rift) rift.sync();
   let f = mode === "flight",
     map = mode === "map",
     bay = mode === "bay",
@@ -170,6 +172,10 @@ function show() {
           (best ? " &nbsp; · &nbsp; Best " + best.toFixed(1) + "s" : "");
   $("sectorID").textContent = "Sector 0" + (level + 1) + " / 03";
   $("sectorName").textContent = m[2] + (best ? "  ·  Clear" : "");
+  if (rift && level === 2 && mode === "home") {
+    $("eyebrow").textContent = "Rift preview   /   Sector 03";
+    $("copy").textContent = "Slip between the orbiting fragments. Hold the mint arc to extract crystals, then bring your cargo home.";
+  }
   $("browse").hidden = $("dots").hidden = bay;
 }
 for (let name of ["home", "bay", "map"]) $(name).onclick = () => nav(name);
@@ -268,6 +274,7 @@ onkeydown = (e) => {
   if (e.repeat) return;
   if (mode === "flight") {
     if (k === "KeyP" || k === "Escape") pause();
+    else if (rift && level === 2 && k === "KeyC") rift.toggle();
     else if (k === "KeyR") launch(false);
     else if (k === "Space") {
       keys.Space = 1;
@@ -298,7 +305,14 @@ function draw(now) {
   let n = Math.ceil(dt * 100);
   if (transit > 0) transit = max(0, transit - dt);
   else for (let i = 0; i < n && mode === "flight"; i++) step(dt / n);
-  backdrop();
+  const inRift = rift && level === 2;
+  if (inRift && (mode === "home" || mode === "end")) {
+    rift.deck();
+    requestAnimationFrame(draw);
+    return;
+  }
+  if (inRift && mode === "flight" && !vert) rift.scene(dt);
+  else backdrop();
   if (mode === "flight") {
     if (vert) {
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -329,8 +343,10 @@ function draw(now) {
       c.translate(-720, -405);
     }
     if (inv > 1.39) c.translate(4 * sin(clock * 99), 5 * cos(clock * 91));
+    if (inRift && !vert) rift.camera();
     renderFlight(dt);
     c.restore();
+    if (inRift && !vert) rift.foreground();
     if (transit > 0) warp(1 - transit / 1.04);
   } else if (mode === "map") chart();
   else city();
