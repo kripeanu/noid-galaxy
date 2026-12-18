@@ -2,13 +2,43 @@
 
 # NOID Gravity
 
-Pilot a ship through a moving extraction arc, fill the hold and get back to Haven before time runs out. Halfway through the run the arc reverses. Brake too late and you can lose a clean approach to a single piece of debris.
+Fly six kilometres from Haven to the Amethyst asteroid. Dodge moving debris, match an extraction arc that reverses at half cargo, then bring the crystals home before time runs out.
 
-**December 2026 · Pre-hackathon prototypes** · Parano1d Global Hackathon · Gaming & NFTs
+**Parano1d Global Hackathon · Gaming & NFTs**
 
-Two experiments live here. **Afterglow** is a playable offline flight game. **Gravity Lab** is a separate browser experiment that has submitted a real share to a Parano1d mining pool. The game currently performs **no mining**. You can play every mission without a wallet, an account or a network connection.
+**Pre-hackathon work as of 18 December 2026** · The flight games simulate extraction. Only the separate Gravity Lab has connected to a mining pool.
 
-## Fly a mission
+[Download Odyssey for offline play](https://github.com/kripeanu/noid-gravity/raw/refs/heads/main/odyssey/NOID-Gravity-Odyssey.html) · [Watch the 59-second trailer](https://github.com/kripeanu/noid-gravity/raw/refs/heads/main/docs/odyssey-trailer.mp4) · [Source and controls](odyssey/)
+
+## What existed before the hackathon
+
+I built the following prototypes and prepared the media before the 1–14 January 2027 build period. I used AI assistance from Echo (OpenAI ChatGPT) for implementation, testing, research, writing, artwork and trailer production.
+
+| Pre-existing work | What already works |
+| --- | --- |
+| [Early flight prototypes and Afterglow](game/) | Crystal Drift and NOID Gravity 2 led to a Canvas flight game with three sectors, Expert mode, a hangar, a map, saved times, music and introductory Gravity Academy tips. |
+| [Rift](game/README.md#rift-preview) | Event Horizon gained a follow camera, a wide view, an animated accretion disk and two orbiting hazards. |
+| [Odyssey](odyssey/) | A separate Three.js and WebGL 2 expedition with a 3D ship, moving debris, collisions, gravity, optional stops, guided and manual flight, simulated extraction and docking. |
+| [Gravity Lab 0.2](lab/) | CPU and WebGPU reference checks, a local benchmark, a Node.js bridge and an opt-in Stratum test. Suprnova accepted one share in a separate test session. |
+| [Project media](docs/) | Cover, logo, gameplay images, earlier previews and the Odyssey trailer. Two edits of the Odyssey trailer were made. Only the edit with an original score and sound effects is included here. |
+
+**What remains for January** is the [opt-in link between flight and proof of work](#what-i-plan-to-build-during-the-hackathon). All current missions work offline without a wallet.
+
+Odyssey reuses the earlier ship design, sky, soundtrack and Space Grotesk font. It uses Three.js for rendering and Rolldown for bundling. Gravity Lab uses Suprnova’s published protocol and test vectors, plus field conversion constants from Parano1d. See the [source credits](lab/NOTICE) and [development log](docs/DEVELOPMENT.md).
+
+## Odyssey · Nadir Passage
+
+![Vesper flying through the asteroid belt toward Amethyst in Odyssey](docs/odyssey.jpg)
+
+Download the HTML above and open it locally in a desktop browser with WebGL 2 and hardware acceleration. The file includes the engine and assets. No installation is needed to play.
+
+1. Choose **Launch flight** for the direct route, or press **M** to detour through Caldera for repairs or Echo for 35 extra seconds.
+2. Guidance points you toward your destination. Use **Q / E** to dodge sideways, **Shift** to boost and **Space** to brake. Press **F** for manual flight.
+3. Tap **A / D** to follow the extraction arc. Reverse direction at 50% cargo. Return to Haven and slow below 51 m/s within 75 m of the station.
+
+The [trailer](docs/odyssey-trailer.mp4) mixes gameplay with scripted camera shots rendered using the game engine. Some shots use a simplified flight display. The [Odyssey guide](odyssey/README.md) covers controls, dependencies and tests.
+
+## Afterglow · Three short missions
 
 From the root of this repository, run the following with Python 3.9 or newer. On Windows you can use `py` and on macOS or Linux you can use `python3`.
 
@@ -58,7 +88,7 @@ To reproduce the offline checks, run `python lab/build.py` and `node lab/ref.cjs
 
 ## What I plan to build during the hackathon
 
-The first milestone is one mission that connects flight to voluntary proof of work. The pilot should be able to finish with mining switched off. With consent, entering the extraction arc will start small batches of GPU work. Leaving the arc, pausing, switching tabs, disconnecting or ending the mission will stop new work.
+During 1–14 January 2027, the first milestone is one mission that connects flight to voluntary proof of work. The pilot should be able to finish with mining switched off. With consent, entering the extraction arc will start small batches of GPU work. Leaving the arc, pausing, switching tabs, disconnecting or ending the mission will stop new work.
 
 - [ ] Check device and pool compatibility before launch and show a visible stop control.
 - [ ] Keep the flight responsive while the GPU is busy.
@@ -73,6 +103,6 @@ Flight time and cargo will determine the score. A player should be able to set a
 - [Afterglow](game/README.md) includes controls, build notes and browser tests.
 - [Gravity Lab](lab/README.md) covers the offline test, the optional pool session and limitations.
 
-Built by [@kripeanu](https://github.com/kripeanu) with AI assistance from Echo (OpenAI ChatGPT) for implementation, research, debugging, writing and artwork. Independent community project.
+Independent community project by [@kripeanu](https://github.com/kripeanu).
 
-Third-party notices are included for [Space Grotesk](game/SpaceGrotesk.txt) and [Gravity Lab dependencies and reference material](lab/NOTICE).
+Third-party notices are included for [Three.js](odyssey/THREE-LICENSE.txt), [Space Grotesk](game/SpaceGrotesk.txt) and [Gravity Lab dependencies and reference material](lab/NOTICE).

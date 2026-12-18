@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NOID Gravity · Odyssey</title>
+<!--license-->
+<style>
+@font-face{font-family:Space;src:url(assets/type.woff2)}
+:root{color-scheme:dark;--mint:#83ffde;--line:#bde4ff32;--muted:#b6c2da;--dark:#030b1b;--pad:5.4vw}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{overscroll-behavior:none;overflow:hidden;width:100%;height:100%;margin:0;color:#f5f9ff;background:#030817;font:500 clamp(14px,1.12vw,20px) Space,Arial,sans-serif}
+button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:0;transition:.16s;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+button:hover{color:var(--mint)}button:active{transform:scale(.96)}
+[hidden]{display:none!important}
+#view,#overlay,#curtain,#shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#overlay,#shade,#curtain{pointer-events:none}
+#shade{background:linear-gradient(90deg,#020817ed 0%,#03091aa9 30%,transparent 63%),linear-gradient(0deg,#010615da,transparent 23%,transparent 76%,#02061799)}
+body.flying #shade{background:linear-gradient(0deg,#010615a6,transparent 23%,transparent 86%,#02061799)}
+#curtain{background:#020914;z-index:12;display:grid;place-content:center;text-align:center;transition:opacity .6s}
+#curtain small{margin:14px;max-width:34em}
+#curtain span{display:inline-block;height:2px;animation:load 1.3s infinite;background:var(--mint)}
+@keyframes load{0%,100%{transform:scaleX(.09)}50%{transform:scaleX(.95)}}
+header,footer,.row,button,nav,.brand{display:flex;align-items:center;gap:12px}
+header,footer{position:absolute;left:var(--pad);right:var(--pad);justify-content:space-between}
+header{top:0;height:10.8%;border-bottom:1px solid var(--line);z-index:3}
+footer{bottom:3.8%;padding-top:2.8vh;border-top:1px solid var(--line)}
+.brand{letter-spacing:-.05em;font-size:1.39em;font-weight:700;gap:.42em}
+.brand span span{color:var(--mint)}
+svg{width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.brand svg{height:1.5em;width:1.5em;color:var(--mint)}
+nav{height:100%;position:absolute;left:50%;transform:translateX(-50%);gap:2.6vw}
+nav button{height:100%;font-size:.96em;white-space:nowrap;gap:8px;color:#c5cede;position:relative}
+nav .active{color:var(--mint)}nav .active:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--mint);box-shadow:0 0 15px var(--mint)}
+.round{background:#0510287d;border-radius:100%;border:1px solid var(--line);width:2.81em;height:2.81em;justify-content:center}
+.round:hover,.ghost:hover{border-color:var(--mint)}
+#brief{position:absolute;top:49.4%;left:var(--pad);transform:translateY(-50%);max-width:38%;width:42em}
+small,.label,kbd{font:600 clamp(10px,.85vw,15px)/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--mint)}
+.eyebrow{display:flex;align-items:center;gap:13px}
+.eyebrow:before{content:"";height:2px;width:2.5em;background:var(--mint);box-shadow:0 0 11px #61ffd4ad}
+h1{font-size:min(7.6vw,12vh);line-height:.91;letter-spacing:-.073em;margin:.26em 0 .23em;font-weight:700}
+em{color:var(--mint);font-style:normal}
+p{line-height:1.55;color:#d1d9ec;max-width:25em;margin:1em 0 1.4em;font-size:1.09em}
+#distance{display:flex;gap:1.6em;margin:0 0 1.7em;color:#e9efff;font-size:.91em}
+#distance span{display:flex;align-items:center;gap:.55em}#distance svg{color:var(--mint);width:1.28em}
+.primary,.ghost{justify-content:center;border-radius:.63em;min-height:3.35em;padding:0 1.28em;white-space:nowrap;font-weight:650}
+.primary{background:var(--mint);color:#051d23;box-shadow:0 0 38px #63ffda29}
+.primary:hover{background:white;color:#05242c;transform:translateY(-2px)}
+.ghost{background:#05122b99;border:1px solid var(--line)}
+#expert[aria-pressed=true]{color:#ffd08c;border-color:#ffba56}
+#paint{height:3.3em;margin-bottom:1.55em;gap:17px}
+#paint button{background:var(--col);border:5px solid #071128;border-radius:100%;width:2.36em;height:2.36em;box-shadow:0 0 0 1px #acdeff66}
+#paint button.active{box-shadow:0 0 0 2px white,0 0 26px var(--col)}
+#signature{position:absolute;bottom:16%;right:var(--pad);text-align:right;pointer-events:none}
+#signature small{font-size:.71em;color:#d8deef;letter-spacing:.19em}
+#signature b{display:block;letter-spacing:-.04em;font-size:1.42em;margin-top:.1em}
+footer{font-size:.92em}footer .row{gap:1.7em}footer .row div{display:flex;align-items:center;gap:.56em;color:#c1cfe1}
+kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.25em .55em;font-size:.82em;color:#f2f5ff;letter-spacing:.05em}
+#sim{gap:.5em;display:flex;align-items:center;color:var(--muted);font-size:.93em}
+#sim svg{color:var(--mint)}
+#hud{position:fixed;inset:0;pointer-events:none}
+.flying header{left:3%;right:3%;height:10%;border:0;pointer-events:none}
+.flying header button{pointer-events:auto}.flying .brand{font-size:1.14em}
+#task{position:absolute;top:2.8%;left:50%;transform:translateX(-50%);text-align:center;width:53%;text-shadow:0 2px 7px #000}
+#task b{display:block;font-size:1.17em;margin-top:.21em}
+#notice{position:absolute;top:14.6%;left:50%;transform:translateX(-50%);color:#ffc78c;background:#090d21dd;border:1px solid #ffb17145;border-radius:8px;padding:.55em 1em;width:max-content;max-width:82%;text-align:center}
+#panel{position:absolute;bottom:4.25%;left:3%;display:grid;gap:.53em;min-width:12em}
+#life{display:flex;gap:4px}#life i{height:.48em;width:1.82em;background:var(--mint);transform:skew(-14deg)}
+#panel strong{font-size:2.1em;letter-spacing:-.05em;line-height:1}#panel small{font-size:.79em}
+#fuel{height:3px;background:#d5e3ff41}#fuel div{height:100%;background:var(--mint)}
+#hint{position:absolute;bottom:4%;text-align:center;left:50%;transform:translateX(-50%);background:#020817b8;border:1px solid var(--line);padding:.71em 1em;border-radius:10px;max-width:50%;font-size:.89em;line-height:1.45;width:max-content}
+#hint:empty{display:none}
+#mapKey{position:absolute;right:3.6%;bottom:3.6%;color:var(--mint);pointer-events:auto;font-size:.86em}
+#modal{position:fixed;inset:0;display:grid;place-items:center;background:#010413ba;backdrop-filter:blur(11px);z-index:9;padding:18px;overflow:auto}
+#card{position:relative;width:min(700px,96%);background:linear-gradient(142deg,#0c1c32f5,#060d1df5);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,46px);box-shadow:0 30px 140px #02050f99}
+#card h2{font-size:clamp(30px,3.4vw,58px);line-height:1.07;letter-spacing:-.06em;margin:.28em 0 .45em}
+#card p{font-size:.97em;max-width:100%;color:#ced9ea}
+#close{position:absolute;top:18px;right:18px}
+#chart{width:100%;height:auto;max-height:36vh;display:block;border-radius:11px;cursor:crosshair;background:#030b19}
+#waypoints{display:flex;flex-wrap:wrap;gap:8px;margin:1.1em 0}
+#waypoints button{border:1px solid var(--line);padding:.54em .84em;border-radius:7px;font-size:.94em}
+#waypoints .active{border-color:var(--mint);color:var(--mint)}
+#card .row{flex-wrap:wrap}
+#helpList{display:grid;grid-template-columns:auto 1fr;gap:1em;margin:1.5em 0;line-height:1.4}
+#helpList b{color:var(--mint)}
+#touch{display:none;position:absolute;right:4%;bottom:11%;pointer-events:auto;flex-direction:column;gap:6px}
+#touch button{font-size:13px;touch-action:none}
+#touch button.down{color:var(--mint);border-color:var(--mint)}
+@media(pointer:coarse){#touch{display:flex}#legend{display:none}}
+@media(max-width:1000px){nav svg{display:none}#brief{max-width:45%}footer .row{gap:1em}#legend div:nth-child(3){display:none}#hint{max-width:44%}#panel{min-width:9em}}
+@media(max-width:750px) and (orientation:landscape){body{font-size:12px}header .row{gap:4px}header .round{font-size:10px}#brief{max-width:48%}#distance{margin-bottom:1em}.primary,.ghost{min-height:3em}#brief p{margin:.8em 0}footer{padding-top:1.6vh}nav button{font-size:11px}#legend div:nth-child(2){display:none}}
+@media(max-height:545px) and (orientation:landscape){#brief{top:53%}#brief p{font-size:12px}footer{display:none}header{height:14%}#signature{bottom:6%}h1{font-size:11.6vh}#task b,#hint{font-size:11px}#distance{margin-bottom:1em}#panel{font-size:10px}#notice{top:17%}#touch{bottom:15%}}
+@media(max-aspect-ratio:1/1){:root{--pad:6vw}body{font-size:14px}header{height:9%}nav{top:100%;height:3em;gap:7vw}nav button{font-size:13px}#signature,#legend{display:none}#brief{top:auto;bottom:10.8%;transform:none;max-width:88%;width:88%}h1{font-size:min(10.8vw,6.9vh);margin:.27em 0}h1 br{display:none}#brief p{font-size:1em;line-height:1.4;margin:.7em 0 1em}#distance{margin-bottom:1.25em}#shade{background:linear-gradient(0deg,#010618f7 14%,#020a19bc 36%,transparent 63%,#020714b5 88%)}footer{bottom:2.6%;padding-top:1.8vh}#paint{margin-bottom:1em}#task{top:9%;width:90%}#hint{bottom:17.6%;font-size:.84em;max-width:70%}#notice{top:19%}#touch{bottom:23%}#hud #panel{font-size:12px;bottom:3.3%}#sim{font-size:12px}#helpList{font-size:12px}#card{width:100%}}
+@media(max-width:380px){#actions{font-size:12px}#legend{display:none}#distance{font-size:.81em}}
+</style></head><body>
+<canvas id="view"></canvas><div id="shade"></div><canvas id="overlay"></canvas>
+<header>
+<button id="brand" class="brand"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke-width="2.8"/><path d="M13 14l6-5v18" stroke-width="3.6"/></svg><span>NOID <span>Gravity</span></span></button>
+<nav id="nav"><button id="deck" class="active" data-icon="ship">Flight deck</button><button id="map" data-icon="map">Sector map</button><button id="bay" data-icon="bay">Hangar</button></nav>
+<div class="row"><button id="help" class="round" aria-label="Flight controls" data-icon="help"></button><button id="sound" class="round" aria-label="Toggle sound" data-icon="mute"></button><button id="full" class="round" aria-label="Fullscreen" data-icon="full"></button><button id="pause" hidden class="round" aria-label="Pause" data-icon="pause"></button></div>
+</header>
+<main id="brief">
+<small id="eyebrow" class="eyebrow">Odyssey &nbsp; / &nbsp; 3D Expedition</small>
+<h1 id="title">Nadir <br><em>Passage</em></h1>
+<p id="story">Cross the debris belts, mine the Amethyst core and make it back to Haven. The shortest route runs past a black hole.</p>
+<div id="distance"><span data-icon="map">6 km outbound</span><span data-icon="diamond">2 optional stops</span></div>
+<div id="paint" class="row" hidden></div>
+<div class="row" id="actions"><button id="launch" class="primary">Launch flight <i data-icon="arrow"></i></button><button id="expert" class="ghost" aria-pressed="false">Expert mode</button></div>
+</main>
+<div id="signature"><small id="sig">Vesper &nbsp; / &nbsp; MK II</small><b id="finish">Aurora</b></div>
+<footer><div class="row" id="legend"><div><kbd>W S</kbd> Throttle</div><div><kbd>A D</kbd> Steer</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Brake</div></div><div id="sim" data-icon="shield">Flight simulation · No real mining</div></footer>
+<section id="hud" hidden>
+<div id="task"><small id="stage"></small><b id="goal"></b></div><div id="notice" hidden></div>
+<div id="panel"><small id="status"></small><div id="life"></div><div><strong id="speed">0</strong> <small id="unit">m/s</small></div><div id="fuel"><div></div></div><small id="energy">BOOST</small></div>
+<div id="hint"></div><button id="mapKey"><kbd>M</kbd> Sector map</button>
+<div id="touch"><button id="turbo" class="ghost">Boost</button><button id="brake" class="ghost">Brake</button><button id="align" class="ghost">Align</button></div>
+</section>
+<div id="modal" hidden><article id="card"><button id="close" class="round" aria-label="Close" data-icon="close"></button><small id="category"></small><h2 id="heading"></h2><div id="content"></div><div class="row" id="options"></div></article></div>
+<div id="curtain"><small id="load">NOID Gravity &nbsp; / &nbsp; Assembling sector</small><span></span></div>
+<audio id="score" loop preload="none" src="assets/score.mp3"></audio>
+<script>window.addEventListener('error',function(){document.getElementById('load').textContent='Flight deck unavailable. Open the downloaded HTML in a WebGL 2 browser with hardware acceleration enabled.'})</script>
+<script>/*bundle*/</script></body></html>

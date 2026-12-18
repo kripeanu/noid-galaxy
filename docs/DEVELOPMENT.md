@@ -36,6 +36,29 @@ python controls.py
 
 The flight checks drive all three routes at both difficulty settings. Control checks cover four viewport sizes. The lab checks verify that the offline page hides network controls, the bridge starts idle and the live button requires consent and a successful device check. Set the CHROME environment variable to use a local Chromium executable.
 
+## 15 December 2026 · Rift
+
+The [Rift preview](../game/README.md#rift-preview) adds a follow camera, a second view and moving hazards to Event Horizon. It retains the original planar physics. Afterglow remains available as a separate build.
+
+## 18 December 2026 · Odyssey and trailer
+
+All work in this entry predates the January build period. [Odyssey](../odyssey/) adds a separate WebGL 2 game to the existing prototypes. Nadir Passage has a six-kilometre outbound route, a return leg and two optional stops. Each flight starts with a new debris field. The simulation uses simplified gravity and spherical collisions. The ship design, music, font and sky texture carry over from the earlier prototypes.
+
+The 59-second trailer was also produced before the hackathon. The video combines game footage with scripted flights, extra camera angles, an adapted instrument display, titles and sound design. The public edit uses music based on the game's original score. Extraction in the trailer is simulated. The pool acknowledgement above came from Gravity Lab alone.
+
+### Reproduce the Odyssey checks
+
+With Node.js 24, run these commands from the repository root.
+
+```sh
+cd odyssey
+npm ci
+npm test
+npm run build
+```
+
+The tests cover reproducible fields, gravitational attraction and a two-rock collision. The [browser check](../odyssey/verify.py) exercises the packaged HTML offline. With Python Playwright and Chromium installed, run `python verify.py` from the same folder. You can set `CHROME` to a local Chromium executable.
+
 ### Next experiment
 
 Measure frame times with mining off and during short, opt-in extraction windows. Verify that no new batches are scheduled outside the arc. Preserve the same win condition for every player, regardless of GPU speed.

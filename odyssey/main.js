@@ -1,0 +1,1506 @@
+import * as T from "three";
+import {
+  V,
+  mesh,
+  group,
+  basic,
+  metal,
+  rng,
+  clamp,
+  tau,
+  pi,
+  halo,
+  hoop,
+  vesper,
+  space,
+  singularity,
+  deposit,
+  haven,
+  rocks,
+  plumes,
+  dustCloud,
+} from "./art.js";
+import { colors } from "./ship.js";
+import {
+  origin,
+  dest,
+  rift,
+  sites,
+  field,
+  pull,
+  drift,
+  sectors,
+} from "./physics.js";
+const $ = (id) => document.getElementById(id);
+const icons = {
+  ship: "M12 2 3 21 12 17 21 21Z M12 9v5",
+  map: "M3 5 9 2l6 3 6-3v17l-6 3-6-3-6 3Z M9 2v17m6-14v17",
+  bay: "m2 10 10-7 10 7v11h-4V11H6v10H2Z M9 21v-5h6v5",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9c0-4 6-4 6 0 0 3-3 2-3 5m0 3v.1",
+  mute: "M3 9h4l5-5v16l-5-5H3Z M16 10l5 5m0-5-5 5",
+  sound: "M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8M19 5q6 7 0 14",
+  full: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6",
+  pause: "M8 5v14M16 5v14",
+  arrow: "M3 12h17m-6-6 6 6-6 6",
+  shield: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6",
+  close: "M5 5l14 14M19 5 5 19",
+  diamond: "M3 8 7 3h10l4 5-9 13ZM3 8h18m-13 0 4 13 4-13-4-5Z",
+};
+const svg = (name) =>
+  '<svg viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>';
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((a) => a.insertAdjacentHTML("afterbegin", svg(a.dataset.icon)));
+const renderer = new T.WebGLRenderer({
+  canvas: $("view"),
+  antialias: true,
+  powerPreference: "high-performance",
+  alpha: false,
+});
+renderer.setClearColor(0x04081c);
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(48, 1, 0.25, 25000),
+  canvas = $("overlay"),
+  c = canvas.getContext("2d");
+const sky = space(scene),
+  deck = group(scene),
+  world = group(scene),
+  pod = group(scene);
+const hole = singularity(deck, 42),
+  flow = dustCloud(deck, 3000, 155);
+flow.rotation.set(0.15, 0, 0.24, "ZXY");
+flow.position.copy(hole.position);
+const giant = singularity(world, 133);
+giant.position.copy(rift);
+const streams = dustCloud(world, 5700, 745);
+streams.position.copy(rift);
+streams.rotation.set(0.14, 0, 0.26, "ZXY");
+const dock = haven(world, 58),
+  relay = haven(world, 38, 0xffaa58),
+  echo = haven(world, 36, 0x54aaff);
+dock.base.position.copy(origin);
+relay.base.position.copy(sites[2].p);
+echo.base.position.copy(sites[3].p);
+const core = deposit(world, 82);
+core.position.copy(dest);
+const ice = plumes(world),
+  belt = rocks(world, 490),
+  debris = rocks(deck, 160),
+  decor = [],
+  rand = rng(108);
+for (let i = 0; i < 135; i++) {
+  let x = rand() * 490 - 244,
+    y = -86 + x * 0.21 + rand() * 65,
+    z = -(42 + rand() * 210);
+  if (i % 3 === 0) y += 152;
+  decor.push({
+    id: i,
+    p: new V(x, y, z),
+    r: 1 + rand() ** 3 * 6.2,
+    spin: rand() * 0.21,
+  });
+}
+const shards = deposit(deck, 15);
+shards.position.set(85, -43, -95);
+const ships = colors.map((_, i) => vesper(pod, i));
+const glint = new T.PointLight(0x47ffeb, 44, 19, 2);
+glint.position.set(0, 1.7, 5);
+pod.add(glint);
+const keys = {},
+  joystick = { x: 0, y: 0, down: false };
+let width,
+  height,
+  portrait,
+  scale,
+  mode = "deck",
+  modal = "",
+  paint = 0,
+  hard = false,
+  turn = 0,
+  pointerX = 0,
+  pointerY = 0,
+  time = 0,
+  audio = false,
+  ac,
+  engine,
+  S,
+  navId = 1,
+  best = {};
+try {
+  const state = JSON.parse(localStorage.getItem("noid-odyssey-1"));
+  if (state) {
+    paint = colors[state.paint] ? state.paint : 0;
+    best = state.best || {};
+    hard = state.hard === true;
+  }
+} catch {}
+function save() {
+  try {
+    localStorage.setItem(
+      "noid-odyssey-1",
+      JSON.stringify({ paint, best, hard }),
+    );
+  } catch {}
+}
+function resize() {
+  width = innerWidth;
+  height = innerHeight;
+  portrait = width <= height;
+  scale = Math.min(
+    1.6,
+    devicePixelRatio,
+    Math.sqrt(2800000 / (width * height)),
+  );
+  renderer.setPixelRatio(scale);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+const paints = ["Aurora", "Helios", "Ion", "Orchid", "Nova"];
+function repaint() {
+  ships.forEach((s, i) => {
+    s.visible = paint === i;
+    $("paint").children[i].classList.toggle("active", i === paint);
+  });
+  $("finish").textContent = paints[paint];
+  glint.color.set(colors[paint]);
+  save();
+}
+paints.forEach((name, i) => {
+  const b = document.createElement("button");
+  b.style.setProperty("--col", colors[i]);
+  b.title = name;
+  b.setAttribute("aria-label", name);
+  b.onclick = () => {
+    paint = i;
+    repaint();
+    chime(460 + i * 80);
+  };
+  $("paint").append(b);
+});
+repaint();
+const lateral = new V(),
+  up = new V(),
+  dir = new V(),
+  tmp = new V(),
+  vec = new V(),
+  euler = new T.Euler(0, 0, 0, "YXZ");
+function menuView(dt) {
+  const bay = mode === "bay",
+    a = camera.aspect,
+    small = portrait;
+  const f = small ? 53 : 46;
+  camera.fov = f;
+  camera.updateProjectionMatrix();
+  camera.position.set(0, 6.4, 17);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const along = (x, y, d) =>
+    new V(
+      x * Math.tan((f * pi) / 360) * a * d,
+      y * Math.tan((f * pi) / 360) * d,
+      -d,
+    ).applyMatrix4(camera.matrixWorld);
+  const zoom = small ? clamp(a * 1.24, 0.42, 0.8) : clamp(a * 0.53, 0.58, 1.08);
+  pod.position.copy(
+    along(
+      small ? 0 : 0.391,
+      (small ? 0.17 : bay ? 0.01 : -0.105) + 0.016 * Math.sin(time * 0.91),
+      18,
+    ),
+  );
+  pod.scale.setScalar(zoom * (bay ? 1.13 : 1));
+  pod.rotation.set(
+    0.16 + 0.08 * Math.sin(time * 0.7),
+    bay
+      ? -1 + time * 0.27 + turn
+      : -0.91 + 0.1 * Math.sin(time * 0.5) + pointerX * 0.09,
+    -0.11 + 0.085 * Math.sin(time * 0.54),
+    "YXZ",
+  );
+  hole.position.copy(along(small ? 0.21 : 0.497, small ? 0.4 : 0.315, 314));
+  flow.position.copy(hole.position);
+  hole.scale.setScalar(small ? zoom * 0.79 : clamp(a * 0.62, 0.68, 1.15));
+  flow.scale.copy(hole.scale);
+  hole.userData.tick(camera, time);
+  flow.rotation.y = time * 0.046;
+  flow.visible = hole.visible = !bay;
+  shards.position.copy(along(0.98, -0.6, 130));
+  shards.rotation.y = time * 0.13;
+  shards.visible = !small && !bay;
+  for (let d of decor) {
+    d.p.x += dt * ((d.id % 4) + 0.64) * 0.79;
+    if (d.p.x > 250) d.p.x = -250;
+  }
+  debris(decor, camera, time);
+  ships[paint].userData.fire(time, bay ? 0.06 : 0.62);
+}
+function render(dt) {
+  c.clearRect(0, 0, width, height);
+  const menu = mode === "deck" || mode === "bay";
+  deck.visible = menu;
+  world.visible = !menu;
+  if (menu) menuView(dt);
+  else renderFlight(dt);
+  sky(camera, time);
+  renderer.render(scene, camera);
+}
+function frame(ts) {
+  const dt = Math.min(0.08, (ts - (frame.last ?? ts)) / 1000);
+  frame.last = ts;
+  if (!modal) {
+    time += dt;
+    if (S && mode === "flight") update(dt);
+    render(dt);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setTimeout(() => {
+  $("curtain").style.opacity = "0";
+}, 480);
+
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const rad = 167;
+let cue = "",
+  until = 0,
+  lastPilot = 0;
+function note(msg, d = 2.6) {
+  cue = msg;
+  until = time + d;
+}
+function chime(f, d = 0.19, g = 0.056, end = f * 1.3) {
+  if (!audio || !ac) return;
+  const o = ac.createOscillator(),
+    amp = ac.createGain(),
+    n = ac.currentTime;
+  o.type = "sine";
+  o.frequency.setValueAtTime(f, n);
+  o.frequency.exponentialRampToValueAtTime(end, n + d);
+  amp.gain.setValueAtTime(g, n);
+  amp.gain.exponentialRampToValueAtTime(0.0001, n + d);
+  o.connect(amp);
+  amp.connect(ac.destination);
+  o.start();
+  o.stop(n + d + 0.015);
+}
+function sound() {
+  if (audio && !modal && !document.hidden) {
+    $("score").volume = 0.32;
+    $("score")
+      .play()
+      .catch(() => {});
+  } else $("score").pause();
+  if (engine) engine.gain.value = 0;
+}
+function clearInput() {
+  for (const k in keys) delete keys[k];
+  joystick.down = false;
+  joystick.x = joystick.y = 0;
+  document
+    .querySelectorAll("#touch button")
+    .forEach((b) => b.classList.remove("down"));
+}
+function setUI() {
+  const flying = mode === "flight",
+    bay = mode === "bay";
+  document.body.classList.toggle("flying", flying);
+  for (const id of ["nav", "brief", "signature", "legend"])
+    $(id).hidden = flying;
+  document.querySelector("footer").hidden = flying;
+  $("pause").hidden = $("hud").hidden = !flying;
+  $("deck").classList.toggle("active", !bay);
+  $("bay").classList.toggle("active", bay);
+  $("expert").setAttribute("aria-pressed", String(hard));
+  $("expert").textContent = hard ? "Expert on" : "Expert mode";
+  $("distance").hidden = bay;
+  $("paint").hidden = !bay;
+  $("expert").hidden = bay;
+  $("title").innerHTML = bay
+    ? "Vesper <br><em>MK II</em>"
+    : "Nadir <br><em>Passage</em>";
+  $("story").textContent = bay
+    ? "Drag to inspect your ship. Pick a finish for the hull, running lights and engine exhaust."
+    : "Cross the debris belts, mine the Amethyst core and make it back to Haven. The shortest route runs past a black hole.";
+  $("launch").innerHTML =
+    (bay ? "Flight deck" : "Launch flight") + " " + svg("arrow");
+  $("eyebrow").textContent = bay
+    ? "Hangar   /   Interceptor"
+    : "Odyssey   /   3D Expedition";
+  $("sig").textContent = bay ? "Hull finish" : "Vesper  /  MK II";
+  $("align").textContent = S?.orbit ? "Leave" : "Align";
+  const coarse = matchMedia("(pointer:coarse)").matches;
+  $("turbo").textContent = S?.orbit ? "Right" : "Boost";
+  $("brake").textContent = S?.orbit ? "Left" : "Brake";
+  $("mapKey").hidden = !!S?.orbit;
+  if (coarse) $("legend").hidden = true;
+}
+function menu(m = "deck") {
+  S = null;
+  navId = 1;
+  mode = m;
+  modal = "";
+  $("modal").hidden = true;
+  turn = 0;
+  pod.rotation.order = "XYZ";
+  clearInput();
+  setUI();
+  sound();
+}
+function choose(i) {
+  navId = i;
+  if (S) {
+    S.target = i;
+    S.guide = true;
+  }
+}
+function launch() {
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  S = {
+    seed,
+    rocks: field(seed),
+    p: new V(0, 0, 0),
+    v: new V(0, 0, -24),
+    yaw: 0,
+    pitch: 0,
+    bank: 0,
+    throttle: 84,
+    fuel: 1,
+    hp: hard ? 3 : 5,
+    inv: 0,
+    age: 0,
+    limit: hard ? 195 : 290,
+    ore: 0,
+    orbit: false,
+    guide: true,
+    target: navId,
+    visited: [false, false, false, false],
+    near: null,
+    hit: 0,
+    trail: [],
+    burst: [],
+    trace: [],
+    warning: null,
+    alert: 0,
+    boost: false,
+    warp: 0,
+    rockTime: 0,
+    orbitCooldown: 0,
+    roll: 0,
+  };
+  lastPilot = -10;
+  mode = "flight";
+  closeModal();
+  clearInput();
+  setUI();
+  chime(120, 0.74, 0.08, 810);
+  cue = "";
+  until = 0;
+  note("Haven cleared   ·   Course set for " + sites[navId].name, 2.5);
+}
+function targetSite() {
+  return sites[S.target];
+}
+function aim() {
+  if (S && !S.orbit) {
+    S.guide = !S.guide;
+    note(
+      S.guide
+        ? "Guidance on   ·   " + targetSite().name
+        : "Manual heading   ·   Free flight",
+      1.6,
+    );
+  }
+}
+function startOrbit() {
+  const s = S;
+  s.orbit = true;
+  s.v.set(0, 0, 0);
+  s.angle = Math.atan2(s.p.z - dest.z, s.p.x - dest.x);
+  s.arrival = s.p.clone();
+  s.track = s.angle + 0.03;
+  s.rate = 0;
+  s.orbitTime = 0;
+  s.engaged = false;
+  s.gear = s.ore >= 0.5 ? -1 : 1;
+  s.boost = false;
+  s.span = hard ? 0.35 : 0.53;
+  s.err = 0;
+
+  clearInput();
+  setUI();
+  note("Orbit locked   ·   Follow the mint arc", 2.4);
+  chime(320, 0.54, 0.045, 1080);
+}
+function leaveOrbit(full = false) {
+  const s = S;
+  if (s.departure) return;
+  // Exit on the Haven-facing limb. Interpolate the orbit, never cut through rock.
+  const delta = wrap(2.04 - s.angle);
+  s.departure = {
+    from: s.angle,
+    delta,
+    t: 0,
+    duration: 1 + Math.abs(delta) * 0.56,
+    full,
+  };
+  s.engaged = false;
+  clearInput();
+  note(full ? "Hold full   ·   Breaking orbit" : "Leaving orbit", 1.5);
+  if (full) {
+    chime(278, 0.75, 0.09, 1450);
+    burst(s.p, 0xbb83ff, 42);
+  }
+}
+function departStep(dt) {
+  const s = S,
+    exit = s.departure;
+  exit.t += dt;
+  const f = clamp(exit.t / exit.duration);
+  s.angle = exit.from + exit.delta * f * f * (3 - 2 * f);
+  s.p.set(
+    dest.x + rad * Math.cos(s.angle),
+    dest.y,
+    dest.z + rad * Math.sin(s.angle),
+  );
+  if (f < 1) return;
+  s.orbit = false;
+  s.orbitCooldown = 4;
+  s.departure = null;
+  s.yaw = pi;
+  s.pitch = 0;
+  s.bank = 0;
+  s.throttle = exit.full ? 84 : 38;
+  s.v.set(0, 0, 18);
+  s.target = exit.full ? 0 : 1;
+  s.guide = true;
+  lastPilot = -1;
+  clearInput();
+  setUI();
+  if (exit.full) note("Return to Haven   ·   Brake before docking", 3);
+  else note("Approach Amethyst to resume extraction");
+}
+function burst(p, col, count = 14) {
+  for (let i = 0; i < count; i++)
+    S.burst.push({
+      p: p.clone(),
+      v: new V().randomDirection().multiplyScalar(6 + Math.random() * 33),
+      ttl: 0.55 + Math.random() * 0.41,
+      col,
+    });
+}
+function damage(point, msg) {
+  if (S.inv > 0) return;
+  S.hp--;
+  S.inv = 1.6;
+  S.hit = 1;
+  burst(point, 0xff9c43);
+  chime(135, 0.5, 0.15, 24);
+  note(msg + "   ·   Hull " + S.hp, 1.8);
+  if (S.hp <= 0) finish(false, "Hull breached");
+}
+function orbitStep(dt) {
+  const s = S;
+  if (s.departure) return departStep(dt);
+  s.orbitTime += dt;
+  let i =
+    +(keys.KeyD || keys.ArrowRight || false) -
+    +(keys.KeyA || keys.ArrowLeft || false);
+  if (joystick.down) i = clamp(joystick.x * 2, -1, 1);
+  const speed = hard ? 0.76 : 0.54;
+  s.rate +=
+    (i * speed * (hard ? 1.64 : 1.52) - s.rate) * (1 - Math.exp(-dt * 6.5));
+  s.angle += s.rate * dt;
+  s.track +=
+    s.gear *
+    speed *
+    (1 + 0.21 * Math.sin(s.orbitTime * 1.28)) *
+    dt *
+    clamp((s.orbitTime - 1) * 1.5);
+  s.err = wrap(s.track - s.angle);
+  s.span = hard ? 0.35 : 0.53;
+  s.engaged = s.orbitTime > 0.64 && Math.abs(s.err) < s.span;
+  const x = Math.cos(s.angle),
+    z = Math.sin(s.angle);
+  s.p
+    .set(dest.x + rad * x, dest.y, dest.z + rad * z)
+    .lerp(s.arrival, (1 - clamp(s.orbitTime / 0.8)) ** 2);
+  if (s.engaged) {
+    const was = s.ore;
+    s.ore = clamp(s.ore + dt / (hard ? 16 : 11));
+    if (was < 0.5 && s.ore >= 0.5) {
+      s.gear = -1;
+      chime(740, 0.32, 0.08, 240);
+      note("Polarity reversed   ·   Switch direction", 2.5);
+    }
+    if (Math.floor(was * 8) < Math.floor(s.ore * 8)) {
+      chime(440 + s.ore * 440, 0.23, 0.053);
+      burst(tmp.copy(s.p).lerp(dest, 0.52), 0xaa8fff, 8);
+    }
+    if (s.ore >= 1) leaveOrbit(true);
+  }
+}
+function step(dt) {
+  let s = S;
+  s.age += dt;
+  s.inv = Math.max(0, s.inv - dt);
+  s.hit = Math.max(0, s.hit - dt * 2.7);
+  s.orbitCooldown -= dt;
+  if (s.age > s.limit) return finish(false, "Flight time expired");
+  if (s.orbit) return orbitStep(dt);
+  const to = tmp.subVectors(targetSite().p, s.p),
+    dist = to.length();
+  const yawTarget = Math.atan2(to.x, -to.z),
+    pitchTarget = Math.atan2(to.y, Math.hypot(to.x, to.z));
+  let steer =
+    Number(!!(keys.KeyD || keys.ArrowRight)) -
+    Number(!!(keys.KeyA || keys.ArrowLeft)) +
+    joystick.x;
+  let tilt = Number(!!keys.ArrowUp) - Number(!!keys.ArrowDown) - joystick.y;
+  if (steer || tilt) lastPilot = s.age;
+  if (s.guide && s.age - lastPilot > 0.52) {
+    steer = clamp(1.47 * wrap(yawTarget - s.yaw), -0.91, 0.91);
+    tilt = clamp((pitchTarget - s.pitch) * 1.92, -0.91, 0.91);
+  }
+  s.yaw += clamp(steer, -1, 1) * dt * 1.2;
+  s.pitch = clamp(s.pitch + tilt * dt * 0.91, -1.24, 1.24);
+  s.bank += (-steer * 0.55 - s.bank) * (1 - Math.exp(-dt * 4));
+  dir.set(
+    Math.sin(s.yaw) * Math.cos(s.pitch),
+    Math.sin(s.pitch),
+    -Math.cos(s.yaw) * Math.cos(s.pitch),
+  );
+  lateral.set(Math.cos(s.yaw), 0, Math.sin(s.yaw));
+  s.throttle = clamp(
+    s.throttle + dt * 64 * (Number(!!keys.KeyW) - Number(!!keys.KeyS)),
+    0,
+    119,
+  );
+  const brake = !!keys.Space;
+  s.boost = !!(keys.ShiftLeft || keys.ShiftRight) && s.fuel > 0.005 && !brake;
+  s.fuel = clamp(
+    s.fuel +
+      dt * (s.boost ? -0.16 : keys.ShiftLeft || keys.ShiftRight ? 0 : 0.064),
+  );
+  const safe = s.guide && dist < 283;
+  let speed = brake ? 0 : s.boost ? 191 : s.throttle * (s.ore >= 1 ? 0.94 : 1);
+  if (safe && !s.boost)
+    speed = Math.min(speed, clamp((dist - 40) * 0.58, 22, 116));
+  const strafe = Number(!!keys.KeyE) - Number(!!keys.KeyQ);
+  vec
+    .copy(dir)
+    .multiplyScalar(speed)
+    .addScaledVector(lateral, 55 * strafe);
+  s.v.lerp(vec, 1 - Math.exp(-dt * (brake ? 5.5 : s.ore === 1 ? 1.42 : 1.92)));
+  pull(s.p, s.v, dt, hard ? 4.35 : 3.55);
+  s.p.addScaledVector(s.v, dt);
+  if (s.p.distanceTo(rift) < 153)
+    return finish(false, "Lost beyond the horizon");
+  if (s.p.distanceTo(dest) < 226 && s.ore < 1 && s.orbitCooldown <= 0)
+    return startOrbit();
+  if (s.p.distanceTo(dest) < 126) {
+    vec.subVectors(s.p, dest).normalize();
+    s.p.copy(dest).addScaledVector(vec, 127);
+    s.v.addScaledVector(vec, 65);
+    damage(s.p, "Core impact");
+    if (modal) return;
+  }
+  if (s.ore >= 1 && s.p.distanceTo(origin) < 75) {
+    if (s.v.length() < 51) return finish(true, "Safe return");
+    note("Too fast   ·   Brake to dock", 1);
+  }
+  for (let i = 2; i <= 3; i++) {
+    const site = sites[i];
+    if (!s.visited[i] && s.p.distanceTo(site.p) < 98) {
+      s.visited[i] = true;
+      chime(365, 0.48, 0.08, 1270);
+      burst(s.p, 0x5fffb8, 30);
+      if (i === 2) {
+        s.hp = Math.min(hard ? 3 : 5, s.hp + 2);
+        s.fuel = 1;
+        note("Caldera   ·   Hull serviced and boost refilled");
+      } else {
+        s.limit += 35;
+        note("Echo log recovered   ·   +35 seconds");
+      }
+      if (s.target === i) s.target = s.ore === 1 ? 0 : 1;
+    }
+  }
+  if (s.p.distanceTo(vec.set(0, 0, -3000)) > 6500) {
+    s.guide = true;
+    s.target = s.ore === 1 ? 0 : 1;
+    note("Sector limit   ·   Turn back", 1);
+  }
+  let soon = 2.51;
+  s.warning = null;
+  for (const rock of s.rocks) {
+    let radius = rock.r + 4.4;
+    const d = vec.subVectors(s.p, rock.p).lengthSq();
+    if (d > 450 * 450) continue;
+    if (d < radius * radius) {
+      vec.normalize();
+      s.p.copy(rock.p).addScaledVector(vec, radius + 0.25);
+      const speed = tmp.subVectors(s.v, rock.v).dot(vec);
+      if (speed < 0) {
+        s.v.addScaledVector(vec, -1.38 * speed);
+        rock.v.addScaledVector(vec, 0.21 * speed);
+      }
+      damage(s.p, "Rock strike");
+      if (modal) return;
+    } else {
+      tmp.subVectors(s.v, rock.v);
+      const t = -vec.dot(tmp) / Math.max(1, tmp.lengthSq());
+      if (
+        t > 0 &&
+        t < soon &&
+        vec.addScaledVector(tmp, t).length() < radius + 8
+      ) {
+        s.warning = rock;
+        soon = t;
+      }
+    }
+  }
+  if (s.warning && time > s.alert) {
+    s.alert = time + 0.58;
+    chime(288, 0.12, 0.037, 230);
+  }
+}
+function update(dt) {
+  if (dt <= 0) return;
+  for (let n = Math.ceil(dt * 90), i = 0; i < n && !modal; i++) step(dt / n);
+  if (!S || modal) return;
+  S.rockTime += dt;
+  while (S.rockTime >= 1 / 30) {
+    drift(S.rocks, 1 / 30);
+    S.rockTime -= 1 / 30;
+  }
+  for (let v of S.burst) {
+    v.p.addScaledVector(v.v, dt);
+    v.ttl -= dt;
+  }
+  S.burst = S.burst.filter((a) => a.ttl > 0);
+  if (!S.trace.length || S.p.distanceTo(S.trace.at(-1)) > 65)
+    S.trace.push(S.p.clone());
+  if (engine && audio) {
+    engine.gain.value = S.orbit ? 0.012 : 0.01 + (0.025 * S.v.length()) / 148;
+    engine.node.frequency.value = 47 + S.v.length() * 0.37;
+  }
+}
+const mint = "#84ffde",
+  amber = "#ffb663",
+  purple = "#d7afff";
+const xy = new V();
+function project(p) {
+  xy.copy(p).project(camera);
+  return {
+    x: ((xy.x + 1) * width) / 2,
+    y: ((1 - xy.y) * height) / 2,
+    behind: xy.z > 1 || xy.z < -1,
+  };
+}
+function line(x, y, u, v, col, w = 1) {
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(u, v);
+  c.strokeStyle = col;
+  c.lineWidth = w;
+  c.stroke();
+}
+function circle(x, y, r, col, w = 0, a = 0, b = tau) {
+  c.beginPath();
+  c.arc(x, y, r, a, b);
+  if (w) {
+    c.lineWidth = w;
+    c.strokeStyle = col;
+    c.stroke();
+  } else {
+    c.fillStyle = col;
+    c.fill();
+  }
+}
+function label(text, x, y, color = "#fff", size = 13) {
+  c.save();
+  c.textAlign = "center";
+  c.font = "600 " + size + "px Space,sans-serif";
+  c.fillStyle = color;
+  c.shadowColor = "#000";
+  c.shadowBlur = 5;
+  c.fillText(text, x, y);
+  c.restore();
+}
+function badge(text, x, y, col) {
+  c.font = "600 13px Space,sans-serif";
+  let w = c.measureText(text).width + 21,
+    h = 25;
+  x = clamp(x, w / 2 + 8, width - w / 2 - 8);
+  c.beginPath();
+  c.roundRect(x - w / 2, y - h / 2, w, h, 6);
+  c.fillStyle = "#020b1ddb";
+  c.fill();
+  c.strokeStyle = col + "80";
+  c.lineWidth = 1;
+  c.stroke();
+  label(text, x, y + 4, col);
+}
+const fmt = (n) =>
+  n >= 1000 ? (n / 1000).toFixed(2) + " km" : Math.round(n) + " m";
+const clock = (t) =>
+  Math.floor(Math.max(t, 0) / 60) +
+  ":" +
+  String(Math.floor(Math.max(t, 0) % 60)).padStart(2, "0");
+const guideVector = new V();
+function marker(site, main) {
+  const q = project(site.p),
+    d = S.p.distanceTo(site.p),
+    col = site.col;
+  const v = guideVector.subVectors(site.p, S.p);
+  const angle = wrap(Math.atan2(v.x, -v.z) - S.yaw);
+  const y0 = 0.21 * height,
+    y1 = 0.76 * height;
+  if (q.behind || q.x < 55 || q.x > width - 55 || q.y < y0 || q.y > y1) {
+    if (!main) return;
+    let x = q.behind
+      ? angle < 0
+        ? 52
+        : width - 52
+      : clamp(q.x, 52, width - 52);
+    let y = q.behind ? 0.44 * height : clamp(q.y, y0, y1);
+    c.save();
+    c.translate(x, y);
+    c.rotate(q.behind ? (angle > 0 ? 0 : pi) : Math.atan2(q.y - y, q.x - x));
+    line(-5, -7, 5, 0, col, 2);
+    line(-5, 7, 5, 0, col, 2);
+    c.restore();
+    badge(site.name, x, y + 28, col);
+    return;
+  }
+  const r = main ? 12 : 7;
+  c.save();
+  c.translate(q.x, q.y);
+  c.rotate(pi / 4);
+  c.shadowColor = "#000";
+  c.shadowBlur = 6;
+  c.strokeStyle = col;
+  c.lineWidth = main ? 2 : 1.4;
+  c.strokeRect(-r / 2, -r / 2, r, r);
+  c.restore();
+  badge(site.name + "   " + fmt(d), q.x, q.y - (main ? 36 : 25), col);
+}
+const radarXY = new V();
+function radar() {
+  const r = clamp(width * 0.051, 44, 90),
+    x = width - r - 24,
+    y = height - r - 58;
+  c.save();
+  c.translate(x, y);
+  circle(0, 0, r, "#030c1fc4");
+  circle(0, 0, r, "#99ddff59", 1.2);
+  circle(0, 0, r * 0.53, "#bbddff40", 1);
+  line(-r, 0, r, 0, "#bfeaff30");
+  line(0, -r, 0, r, "#bfeaff30");
+  for (let k of [-1, 1]) line(0, 0, r * 0.52 * k, -r * 0.85, "#77ffd95c");
+  const point = (p, range) => {
+    radarXY.subVectors(p, S.p);
+    const side = radarXY.dot(lateral),
+      ahead = radarXY.dot(dir);
+    let scale = r / Math.max(range, Math.hypot(side, ahead) * 1.12);
+    return [side * scale, -ahead * scale];
+  };
+  for (const a of S.rocks)
+    if (a.p.distanceToSquared(S.p) < 440 ** 2)
+      circle(
+        ...point(a.p, 440),
+        1.2 + a.r * 0.025,
+        a === S.warning ? "#ff714d" : "#c6cde8a0",
+      );
+  for (let a of [sites[4], targetSite()])
+    circle(...point(a.p, 440), 3.1, a.col);
+  c.fillStyle = "#fff";
+  c.beginPath();
+  c.moveTo(0, -6);
+  c.lineTo(4, 5);
+  c.lineTo(0, 3);
+  c.lineTo(-4, 5);
+  c.fill();
+  c.restore();
+}
+const ringPoint = new V();
+function orbitUI() {
+  const s = S;
+  if (s.departure || s.orbitTime < 0.48) return;
+  const projectArc = (a, b, col, w) => {
+    c.beginPath();
+    for (let j = 0; j <= 96; j++) {
+      const h = a + ((b - a) * j) / 96,
+        q = project(
+          ringPoint.set(
+            dest.x + rad * Math.cos(h),
+            dest.y,
+            dest.z + rad * Math.sin(h),
+          ),
+        );
+      c.lineTo(q.x, q.y);
+    }
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.stroke();
+  };
+  c.setLineDash([2, 6]);
+  projectArc(0, tau, "#b6c7ffae", 1.6);
+  c.setLineDash([]);
+  c.lineCap = "round";
+  projectArc(
+    s.track - s.span,
+    s.track + s.span,
+    "#55ffb646",
+    portrait ? 24 : 38,
+  );
+  projectArc(s.track - s.span, s.track + s.span, mint, 3);
+  const q = project(s.p),
+    target = project(dest);
+  if (s.engaged) {
+    c.globalCompositeOperation = "lighter";
+    for (let w of [12, 4, 1.7])
+      line(
+        q.x,
+        q.y,
+        q.x * 0.41 + target.x * 0.59,
+        q.y * 0.41 + target.y * 0.59,
+        w === 12 ? "#9943ff47" : w === 4 ? "#ce74fff1" : "#ffffff",
+        w,
+      );
+    for (let j = 0; j < 30; j++) {
+      let f = 0.58 * ((j / 30 + 1 - ((time * 0.68) % 1)) % 1);
+      circle(
+        q.x * (1 - f) + target.x * f + Math.sin(j * 7) * 6,
+        q.y * (1 - f) + target.y * f + Math.cos(j * 4) * 5,
+        1.4,
+        "#edcbff",
+      );
+    }
+    c.globalCompositeOperation = "source-over";
+  }
+  circle(q.x, q.y, portrait ? 18 : 26, s.engaged ? mint : amber, 1.4);
+  const command =
+    Math.abs(s.err) < 0.11
+      ? "On target"
+      : s.err > 0
+        ? "D  ·  Clockwise"
+        : "A  ·  Counterclockwise";
+  badge(command, width * 0.5, height * 0.49, s.engaged ? mint : amber);
+}
+function hud() {
+  const s = S,
+    t = targetSite(),
+    d = s.p.distanceTo(t.p),
+    elapsed = s.limit - s.age;
+  c.save();
+  $("stage").textContent = s.orbit
+    ? "02  /  ORBITAL EXTRACTION"
+    : s.ore === 1
+      ? "03  /  RETURN TO HAVEN"
+      : "01  /  NADIR PASSAGE";
+  $("goal").textContent = s.orbit
+    ? (s.departure
+        ? "Leaving orbit"
+        : s.engaged
+          ? "Beam locked"
+          : "Find the mint arc") +
+      "   ·   " +
+      Math.floor(s.ore * 100) +
+      "% cargo"
+    : t.name + "   ·   " + fmt(d) + "   /   " + clock(elapsed);
+  $("goal").style.color = elapsed < 30 ? "#ff9874" : "white";
+  $("speed").textContent = s.orbit
+    ? Math.floor(s.ore * 100)
+    : Math.round(s.v.length());
+  $("unit").textContent = s.orbit ? "% cargo" : "m/s";
+  $("status").textContent =
+    (hard ? "Expert  ·  " : "") + "Hull " + s.hp + "/" + (hard ? 3 : 5);
+  if ($("life").childElementCount !== s.hp)
+    $("life").innerHTML = "<i></i>".repeat(Math.max(0, s.hp));
+  $("fuel").firstElementChild.style.width =
+    (s.orbit ? s.ore : s.fuel) * 100 + "%";
+  $("energy").textContent = s.orbit
+    ? clock(elapsed) + " left"
+    : Math.floor(s.fuel * 100) + "% boost";
+  const touch = matchMedia("(pointer:coarse)").matches;
+  let msg = until > time ? cue : "";
+  if (s.orbit) {
+    orbitUI();
+    $("hint").textContent = touch
+      ? "Use Left / Right to follow the arc"
+      : "A / D  ·  Match the arc   /   Reverses at 50%   /   X  Leave";
+  } else {
+    if (s.p.distanceTo(rift) < 680) marker(sites[4], false);
+    marker(t, true);
+    if (s.warning) {
+      const h = project(s.warning.p);
+      if (!h.behind) {
+        const r = clamp(
+          (height * s.warning.r) / s.p.distanceTo(s.warning.p),
+          18,
+          155,
+        );
+        for (let i = 0; i < 4; i++)
+          circle(
+            h.x,
+            h.y,
+            r,
+            "#ff8858",
+            2,
+            (i * pi) / 2 + 0.3,
+            (i * pi) / 2 + 1.21,
+          );
+      }
+      msg = "Collision course   ·   Evade";
+    } else if (s.p.distanceTo(rift) < 665)
+      msg = touch
+        ? "Strong pull   ·   Steer away and boost"
+        : "Strong pull   ·   Steer away and use Shift";
+    if (s.ore === 1 && s.p.distanceTo(origin) < 215)
+      msg = "Dock within 75 m   ·   Below 51 m/s";
+    if (!touch) radar();
+    let hint = touch
+      ? "Drag to steer   ·   Release for guidance"
+      : "A / D turn   ·   ↑ ↓ pitch   ·   Q / E strafe   ·   F guidance";
+    if (!s.guide)
+      hint = touch
+        ? "Manual flight   ·   Tap Align to guide"
+        : "Manual flight   ·   F to realign";
+    else if (s.age > 10)
+      hint = touch
+        ? "Drag to steer   ·   Tap Sector map"
+        : "Guidance on   ·   F manual   /   M chart   /   Shift boost";
+    if (s.throttle < 5) hint = "W to accelerate   ·   Shift to boost";
+    $("hint").textContent = hint;
+  }
+  if (joystick.down) {
+    circle(joystick.u, joystick.v, 52, "#b1f4ff88", 1.5);
+    circle(
+      joystick.u + joystick.x * 45,
+      joystick.v + joystick.y * 45,
+      14,
+      "#99ffe58a",
+    );
+  }
+  $("notice").hidden = !msg;
+  $("notice").textContent = msg;
+  for (let a of s.burst) {
+    let q = project(a.p);
+    if (!q.behind) {
+      c.globalAlpha = clamp(a.ttl * 2);
+      circle(q.x, q.y, 2, "#" + a.col.toString(16));
+    }
+  }
+  c.globalAlpha = 1;
+  if (s.hit > 0) {
+    let g = c.createRadialGradient(
+      width / 2,
+      height / 2,
+      height * 0.28,
+      width / 2,
+      height / 2,
+      width * 0.73,
+    );
+    g.addColorStop(0, "#ff511800");
+    g.addColorStop(1, "#ff5723cc");
+    c.globalAlpha = s.hit;
+    c.fillStyle = g;
+    c.fillRect(0, 0, width, height);
+  }
+  c.restore();
+}
+const particles = new T.BufferGeometry(),
+  particlePos = new Float32Array(650 * 3);
+particles.setAttribute("position", new T.BufferAttribute(particlePos, 3));
+const dust = new T.Points(
+  particles,
+  new T.PointsMaterial({
+    color: 0xabefff,
+    size: 0.116,
+    transparent: true,
+    opacity: 0.74,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  }),
+);
+world.add(dust);
+dust.frustumCulled = false;
+for (let j = 0; j < particlePos.length; j++)
+  particlePos[j] = (rand() - 0.5) * 120;
+// Short trails follow the velocity vector, including lateral motion.
+const speedGeo = new T.BufferGeometry(),
+  speedPos = new Float32Array(particlePos.length * 2);
+speedGeo.setAttribute(
+  "position",
+  new T.BufferAttribute(speedPos, 3).setUsage(T.DynamicDrawUsage),
+);
+const streaks = new T.LineSegments(
+  speedGeo,
+  new T.LineBasicMaterial({
+    color: 0x8adbff,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }),
+);
+streaks.frustumCulled = false;
+world.add(streaks);
+function renderFlight(dt) {
+  const s = S;
+  if (!s) return;
+  const t = s.age;
+  s.warp += (Number(s.boost) - s.warp) * (1 - Math.exp(-dt * 6));
+  core.rotation.y = t * 0.137;
+  core.rotation.z = t * 0.07;
+  for (const base of [dock, relay, echo]) base.tick(t);
+  pod.position.copy(s.p);
+  pod.scale.setScalar(1);
+  ships[paint].userData.fire(
+    time,
+    s.orbit ? 0.16 : s.boost ? 1 : clamp(s.v.length() / 180, 0.08, 0.72),
+  );
+  streaks.visible = !s.orbit && s.warp > 0.03;
+  dust.visible = !s.orbit;
+  if (s.orbit) {
+    const f = s.departure
+      ? 1 - clamp((s.departure.t / s.departure.duration - 0.55) / 0.45)
+      : clamp(s.orbitTime / 0.98);
+    const blend = f * f * (3 - 2 * f);
+    camera.fov = 57 - 9 * blend;
+    const heading = s.departure ? new V(0, 0, 1) : dir;
+    camera.position.copy(s.p).addScaledVector(heading, -22);
+    camera.position.y += 7;
+    // Sweep around the core on departure to keep the camera off the vertical axis.
+    const swing = s.departure ? pi * clamp((1 - blend) * 1.35) : 0;
+    camera.position.lerp(
+      tmp
+        .set(Math.sin(swing) * 0.49, 1, Math.cos(swing) * 0.49)
+        .normalize()
+        .multiplyScalar((portrait ? 1 / camera.aspect : 1) * 590)
+        .add(dest),
+      blend,
+    );
+    const look = vec.copy(s.p).addScaledVector(heading, 5);
+    camera.lookAt(look.lerp(dest, blend));
+    const face = pi / 2 - s.angle;
+    pod.rotation.set(
+      0,
+      face + (s.departure ? wrap(pi - face) * (1 - blend) : 0),
+      0,
+      "YXZ",
+    );
+    pod.scale.setScalar(1 + 1.68 * blend);
+  } else {
+    camera.fov = (portrait ? 68 : 57) + 9 * s.warp;
+    dir.set(
+      Math.sin(s.yaw) * Math.cos(s.pitch),
+      Math.sin(s.pitch),
+      -Math.cos(s.yaw) * Math.cos(s.pitch),
+    );
+    lateral.set(Math.cos(s.yaw), 0, Math.sin(s.yaw));
+    up.crossVectors(lateral, dir);
+    const ramp = clamp(1 - t / 2.1) ** 3;
+    const length = (portrait ? 29 : 22) + ramp * 20;
+    camera.position
+      .copy(s.p)
+      .addScaledVector(dir, -length)
+      .addScaledVector(up, length * 0.31);
+    camera.lookAt(
+      tmp.copy(s.p).addScaledVector(dir, 56).addScaledVector(up, 2),
+    );
+    camera.rotateZ(s.bank * 0.12);
+    pod.rotation.set(s.pitch, -s.yaw, s.bank, "YXZ");
+    dust.position.copy(s.p);
+    for (let i = 0; i < particlePos.length; i++)
+      particlePos[i] =
+        ((particlePos[i] - s.v.getComponent(i % 3) * dt + 180) % 120) - 60;
+    particles.attributes.position.needsUpdate = true;
+    if (streaks.visible) {
+      streaks.position.copy(s.p);
+      streaks.material.opacity = 0.31 * s.warp;
+      for (let i = 0; i < particlePos.length; i++) {
+        const idx = Math.floor(i / 3) * 6 + (i % 3);
+        speedPos[idx] = particlePos[i];
+        speedPos[idx + 3] =
+          particlePos[i] - s.v.getComponent(i % 3) * 0.024 * s.warp;
+      }
+      speedGeo.attributes.position.needsUpdate = true;
+    }
+  }
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  giant.userData.tick(camera, t);
+  streams.rotation.y = t * 0.051;
+  belt(s.rocks, camera, t);
+  ice(s.rocks, camera, t);
+  hud();
+}
+
+function closeModal() {
+  if (modal === "end") {
+    navId = 1;
+    menu();
+    return;
+  }
+  modal = "";
+  $("modal").hidden = true;
+  clearInput();
+  sound();
+}
+function dialog(id, section, title, html, actions) {
+  modal = id;
+  clearInput();
+  sound();
+  $("modal").hidden = false;
+  $("category").textContent = section;
+  $("heading").textContent = title;
+  $("content").innerHTML = html;
+  $("options").replaceChildren();
+  actions.forEach(([label, fn], i) => {
+    const b = document.createElement("button");
+    b.className = i ? "ghost" : "primary";
+    b.textContent = label;
+    b.onclick = fn;
+    $("options").appendChild(b);
+  });
+}
+function pause() {
+  if (modal === "end") return;
+  if (modal) return closeModal();
+  if (!S) return;
+  dialog(
+    "pause",
+    "Expedition paused",
+    "Nadir Passage",
+    "<p>Hull " +
+      S.hp +
+      " &nbsp; · &nbsp; Cargo " +
+      Math.floor(S.ore * 100) +
+      "% &nbsp; · &nbsp; " +
+      clock(S.limit - S.age) +
+      " left</p>",
+    [
+      ["Resume", closeModal],
+      ["New flight", launch],
+      ["Flight deck", () => menu()],
+    ],
+  );
+}
+function help() {
+  const content =
+    '<div id="helpList"><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Within 226 m of Amethyst the orbit engages. Tap A and D to follow the moving arc. Reverse at half cargo. X leaves orbit.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span></div>';
+  dialog("help", "Pilot handbook", "Flight controls", content, [
+    ["Got it", closeModal],
+  ]);
+}
+function finish(ok, reason) {
+  const id = hard ? "expert" : "standard";
+  if (ok && (!best[id] || best[id] > S.age)) {
+    best[id] = S.age;
+    save();
+  }
+  chime(ok ? 380 : 193, 0.7, 0.08, ok ? 980 : 45);
+  let text =
+    "<p>" +
+    S.age.toFixed(1) +
+    " s in flight &nbsp; · &nbsp; " +
+    Math.floor(S.ore * 100) +
+    "% cargo &nbsp; · &nbsp; " +
+    S.visited.filter(Boolean).length +
+    "/2 stops</p>";
+  if (ok)
+    text +=
+      "<p>Best " +
+      id +
+      " time &nbsp; " +
+      best[id].toFixed(1) +
+      " s</p><p><em>Gravity Academy</em><br>In a real mining pool, a share confirms work that meets the pool target. This flight simulated extraction. It used no mining pool.</p>";
+  else
+    text +=
+      "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
+  if (S.visited[3])
+    text +=
+      "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
+  dialog("end", ok ? "Cargo delivered" : "Mission failed", reason, text, [
+    [
+      "Launch again",
+      () => {
+        modal = "";
+        navId = 1;
+        launch();
+      },
+    ],
+    [
+      "Flight deck",
+      () => {
+        navId = 1;
+        menu();
+      },
+    ],
+  ]);
+}
+function map() {
+  if (S?.orbit) return;
+  let chosen = S ? S.target : navId;
+  const reroute = (i) => {
+    if (
+      i === 4 ||
+      (i === 0 && S?.ore !== 1) ||
+      (i === 1 && S?.ore === 1) ||
+      S?.visited[i]
+    )
+      return;
+    chosen = i;
+    paintMap();
+  };
+  function paintMap() {
+    const g = $("chart").getContext("2d");
+    const at = (p) => [60 + (145 - p.z) * 0.149, 220 + p.x * 0.126];
+    g.clearRect(0, 0, 1040, 440);
+    g.fillStyle = "#54608565";
+    for (let x = 25; x < 1040; x += 45)
+      for (let y = 15; y < 440; y += 45) g.fillRect(x, y, 2, 2);
+    const random = rng(121);
+    g.fillStyle = "#ada4ee60";
+    if (S)
+      for (let a of S.rocks) {
+        const [x, y] = at(a.p);
+        g.fillRect(x, y, 2 + a.r / 14, 2 + a.r / 14);
+      }
+    else
+      for (let [x, y, z, w, h, d, n] of sectors)
+        for (let i = 0; i < n; i++) {
+          const [u, v] = at(
+            new V(
+              x + (random() - 0.5) * 2 * w,
+              0,
+              z + (random() - 0.5) * 2 * d,
+            ),
+          );
+          g.fillRect(u, v, 4, 4);
+        }
+    const [x, y] = at(rift);
+    const flare = g.createRadialGradient(x, y, 6, x, y, 83);
+    flare.addColorStop(0, "#ed8fff");
+    flare.addColorStop(1, "#6724ff00");
+    g.fillStyle = flare;
+    g.fillRect(x - 84, y - 84, 168, 168);
+    g.fillStyle = "#000";
+    g.beginPath();
+    g.arc(x, y, 21, 0, tau);
+    g.fill();
+    const start = at(S ? S.p : origin);
+    g.beginPath();
+    g.moveTo(...start);
+    g.lineTo(...at(sites[chosen].p));
+    g.setLineDash([9, 8]);
+    g.strokeStyle = mint;
+    g.lineWidth = 2;
+    g.stroke();
+    g.setLineDash([]);
+    if (S) {
+      g.beginPath();
+      for (let p of S.trace) g.lineTo(...at(p));
+      g.strokeStyle = "#9ea6ca";
+      g.stroke();
+    }
+    sites.forEach((a, i) => {
+      const [x, y] = at(a.p);
+      g.font = "bold 22px Space,Arial";
+      g.textAlign = "center";
+      g.fillStyle = a.col;
+      g.fillText(a.name, x, i === 4 ? y + 54 : y - 28);
+      if (i === 4) return;
+      g.beginPath();
+      g.arc(x, y, 9, 0, tau);
+      g.fill();
+      if (chosen === i) {
+        g.strokeStyle = a.col;
+        g.beginPath();
+        g.arc(x, y, 17, 0, tau);
+        g.stroke();
+      }
+    });
+    if (S) {
+      g.fillStyle = "#fff";
+      g.beginPath();
+      g.arc(...start, 6, 0, tau);
+      g.fill();
+    }
+    $("route").textContent =
+      sites[chosen].desc +
+      "  ·  " +
+      fmt((S ? S.p : origin).distanceTo(sites[chosen].p));
+    for (const b of $("waypoints").children)
+      b.classList.toggle("active", +b.value === chosen);
+    $("chart").onclick = (e) => {
+      const bounds = e.target.getBoundingClientRect(),
+        u = ((e.clientX - bounds.left) * 1040) / bounds.width,
+        v = ((e.clientY - bounds.top) * 440) / bounds.height;
+      sites.forEach((s, i) => {
+        let [x, y] = at(s.p);
+        if (Math.hypot(u - x, v - y) < 59) reroute(i);
+      });
+    };
+  }
+  dialog(
+    "map",
+    "Nadir Passage   /   Navigation",
+    "Set a course",
+    '<canvas id="chart" width="1040" height="440"></canvas><div id="waypoints"></div><p id="route"></p>',
+    [
+      [
+        S ? "Set course" : "Launch flight",
+        () => {
+          choose(chosen);
+          closeModal();
+          if (!S) launch();
+          else note("Heading for " + sites[chosen].name);
+        },
+      ],
+      ["Back", closeModal],
+    ],
+  );
+  for (let i of [S?.ore === 1 ? 0 : 1, 2, 3]) {
+    const b = document.createElement("button");
+    b.value = i;
+    b.textContent = sites[i].name + (S?.visited[i] ? " ✓" : "");
+    b.onclick = () => reroute(i);
+    $("waypoints").append(b);
+  }
+  paintMap();
+}
+$("launch").onclick = () => {
+  if (mode === "bay") menu();
+  else {
+    navId = 1;
+    launch();
+  }
+};
+$("expert").onclick = () => {
+  hard = !hard;
+  save();
+  setUI();
+  chime(hard ? 460 : 260);
+};
+$("deck").onclick = () => menu();
+$("bay").onclick = () => menu("bay");
+$("brand").onclick = () => (S ? pause() : menu());
+$("pause").onclick = pause;
+$("help").onclick = help;
+$("close").onclick = closeModal;
+$("mapKey").onclick = $("map").onclick = map;
+$("sound").onclick = () => {
+  if (!ac) {
+    ac = new AudioContext();
+    engine = ac.createGain();
+    engine.node = ac.createOscillator();
+    engine.node.type = "triangle";
+    engine.node.connect(engine);
+    engine.gain.value = 0;
+    engine.connect(ac.destination);
+    engine.node.start();
+  }
+  ac.resume();
+  audio = !audio;
+  $("sound").innerHTML = svg(audio ? "sound" : "mute");
+  sound();
+  chime(570);
+};
+$("full").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    $("full").hidden = true;
+  }
+};
+if (!document.fullscreenEnabled) $("full").hidden = true;
+window.addEventListener("keydown", (e) => {
+  const k = e.code;
+  if (k === "Space" && S && !modal) e.preventDefault();
+  if (e.repeat) return;
+  if (modal) {
+    if (k === "Escape" || k === "KeyP" || (k === "KeyM" && modal === "map"))
+      closeModal();
+    return;
+  }
+  if (k === "KeyM") return map();
+  if (k === "KeyH") return help();
+  if (!S) {
+    if (k === "Escape") menu();
+    if (k === "Enter" && document.activeElement.tagName !== "BUTTON")
+      $("launch").click();
+    return;
+  }
+  if (k === "KeyP" || k === "Escape") return pause();
+  if (k === "KeyF") return aim();
+  if (k === "KeyX" && S.orbit) return leaveOrbit();
+  keys[k] = true;
+});
+window.addEventListener("keyup", (e) => delete keys[e.code]);
+function unfocus() {
+  if (S && !modal) pause();
+  clearInput();
+}
+window.addEventListener("blur", unfocus);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) unfocus();
+  sound();
+});
+const surface = $("view");
+surface.onpointerdown = (e) => {
+  if (modal || !e.isPrimary) return;
+  joystick.u = e.clientX;
+  joystick.v = e.clientY;
+  joystick.down = true;
+  surface.setPointerCapture(e.pointerId);
+};
+surface.onpointermove = (e) => {
+  if (!e.isPrimary) return;
+  pointerX = e.clientX / width - 0.5;
+  pointerY = e.clientY / height - 0.5;
+  if (joystick.down) {
+    if (mode === "bay") {
+      turn += (e.clientX - joystick.u) * 0.012;
+      joystick.u = e.clientX;
+    }
+    joystick.x = clamp((e.clientX - joystick.u) / 70, -1, 1);
+    joystick.y = clamp((e.clientY - joystick.v) / 70, -1, 1);
+  }
+};
+surface.onpointercancel =
+  surface.onlostpointercapture =
+  surface.onpointerup =
+    () => {
+      joystick.down = false;
+      joystick.x = joystick.y = 0;
+    };
+for (let [id, flight, orbital] of [
+  ["turbo", "ShiftLeft", "KeyD"],
+  ["brake", "Space", "KeyA"],
+]) {
+  let btn = $(id);
+  btn.onpointerdown = (e) => {
+    btn.setPointerCapture(e.pointerId);
+    keys[S.orbit ? orbital : flight] = true;
+    btn.classList.add("down");
+  };
+  btn.onpointercancel =
+    btn.onlostpointercapture =
+    btn.onpointerup =
+      () => {
+        delete keys[flight];
+        delete keys[orbital];
+        btn.classList.remove("down");
+      };
+}
+$("align").onclick = () => (S.orbit ? leaveOrbit() : aim());
+setUI();
