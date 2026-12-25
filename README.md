@@ -2,7 +2,7 @@
 
 # NOID Galaxy
 
-**Planned home** · `noidgalaxy.app` · [Project logo](docs/logo.png)
+[**Visit NOID Galaxy**](https://noid-galaxy.pages.dev/) · [Play Odyssey](https://noid-galaxy.pages.dev/play/) · [Hackathon entry](https://hackathon.parano1d.org/projects/noid-gravity-a44bbc7b) · [X](https://x.com/NoidGalaxy) · [Project logo](docs/logo.png)
 
 Fly six kilometres from Haven to the Amethyst asteroid. Dodge moving debris, match an extraction arc that reverses at half cargo, then bring the crystals home before time runs out.
 
@@ -24,6 +24,7 @@ I built the following prototypes and prepared the media before the 1–14 Januar
 | [Rift](game/README.md#rift-preview) | Event Horizon gained a follow camera, a wide view, an animated accretion disk and two orbiting hazards. |
 | [Odyssey](odyssey/) | A separate Three.js and WebGL 2 expedition with a 3D ship, moving debris, collisions, gravity, optional stops, guided and manual flight, simulated extraction and docking. |
 | [Galaxy Lab 0.2](lab/) | CPU and WebGPU reference checks, a local benchmark, a Node.js bridge and an opt-in Stratum test. Suprnova accepted one share in a separate test session. |
+| [Public homepage](site/) | The December site includes an animated space scene, trailer, hackathon countdown, guide and FAQ. Browsers without WebGL 2 can play Afterglow in 2D. |
 | [Project media](docs/) | Cover, logo, gameplay images, earlier previews and the Odyssey trailer. Two edits of the Odyssey trailer were made. Only the edit with an original score and sound effects is included here. |
 
 **What remains for January** is the [opt-in link between flight and proof of work](#what-i-plan-to-build-during-the-hackathon). All current missions work offline without a wallet.

@@ -1,0 +1,39 @@
+"""Create a static, public-only site. Run after building Odyssey."""
+from pathlib import Path
+from shutil import copyfile
+
+site = Path(__file__).resolve().parent
+root = site.parent
+out = site / "dist"
+(out / "play").mkdir(parents=True, exist_ok=True)
+for name in ("index.html", "main.css", "site.js", "nadir.webp", "404.html", "_headers"):
+    copyfile(site / name, out / name)
+for src, dest in {
+    "odyssey/NOID-Galaxy-Odyssey.html": "play/index.html",
+    "docs/cover.jpg": "cover.jpg",
+    "docs/icon.png": "icon.png",
+    "odyssey/assets/type.woff2": "space.woff2",
+    "odyssey/assets/SpaceGrotesk.txt": "SpaceGrotesk.txt",
+    "odyssey/assets/score.mp3": "flight.mp3",
+}.items():
+    copyfile(root / src, out / dest)
+# Small pieces fit the direct upload transport. The browser rejoins the original MP4.
+movie = (root / "docs/odyssey-trailer.mp4").read_bytes()
+for part in range(4):
+    (out / f"odyssey-{part}.bin").write_bytes(movie[len(movie)*part//4:len(movie)*(part+1)//4])
+
+# Only the hosted edition has a sibling Canvas game to fall back to.
+(out / "classic").mkdir(exist_ok=True)
+copyfile(root / "game/NOID-Galaxy-Afterglow.html", out / "classic/index.html")
+play = out / "play/index.html"
+html = play.read_text(encoding="utf-8")
+marker = "<script>window.addEventListener('error',function(){"
+assert marker in html
+fallback = """<script>
+window.addEventListener('error',function(event){
+  if (/webgl|creating gl context/i.test(event.message)) {
+    location.replace('/classic/');
+  }
+});
+</script>"""
+play.write_text(html.replace(marker, fallback + marker, 1), encoding="utf-8")

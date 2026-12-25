@@ -67,6 +67,10 @@ The games keep their existing save keys. Browser storage depends on the site and
 
 Rebuild Galaxy Lab and restart its local bridge together. The client and bridge now use the same `x-galaxy` header and the pool worker name is `galaxyLab`. Flight and live pool testing remain separate.
 
+## 25 December 2026 · Public flight preview
+
+Before the build period I published [the homepage](https://noid-galaxy.pages.dev/) on Cloudflare Pages. It uses new AI-assisted key art, moving star and ship effects, the original game score, the public trailer and a UTC countdown. It links to the existing hackathon entry, X and GitHub. The [site build](../site/) packages Odyssey and a Canvas fallback for devices without WebGL 2. Both simulate extraction. The deployment excludes the separate lab, bridge, private media and any wallet functionality.
+
 ### Next experiment
 
 Measure frame times with mining off and during short, opt-in extraction windows. Verify that no new batches are scheduled outside the arc. Preserve the same win condition for every player, regardless of GPU speed.
