@@ -1,6 +1,6 @@
-# NOID Gravity · Afterglow
+# NOID Galaxy · Afterglow
 
-Run `python build.py` from this folder, then open `NOID-Gravity-Afterglow.html` locally in a modern browser. All art, font and audio assets are embedded. No network, account or wallet is needed. This is a flight and resource collection simulation. It performs no proof of work and pays no cryptocurrency.
+Run `python build.py` from this folder, then open `NOID-Galaxy-Afterglow.html` locally in a modern browser. All art, font and audio assets are embedded. No network, account or wallet is needed. This is a flight and resource collection simulation. It performs no proof of work and pays no cryptocurrency.
 
 ## Play
 
@@ -8,11 +8,11 @@ Choose a sector on the star map or with the arrows. All three are available imme
 
 ## Build
 
-Run python3 build.py with Python 3.9+ to rebuild the single file. No packages required. The optional music.py needs numpy and scipy and produces score.wav. The included score.mp3 is already encoded. Use the supplied Space Grotesk license for redistribution.
+The build reads the shared logo from `../docs/icon.png`. Run `python3 build.py` with Python 3.9+ to rebuild the single file. No packages required. The optional music.py needs numpy and scipy and produces score.wav. The included score.mp3 is already encoded. Use the supplied Space Grotesk license for redistribution.
 
 ## Rift preview
 
-Run `python build.py --rift` in this folder. Open `NOID-Gravity-Rift.html` locally. The optional build starts on Event Horizon. The standard build still starts on Crystal Drift.
+Run `python build.py --rift` in this folder. Open `NOID-Galaxy-Rift.html` locally. The optional build starts on Event Horizon. The standard build still starts on Crystal Drift.
 
 - Fly above or below the black hole. Two new amber fragments move in opposite positions on the dotted orbit. The bright disk is visual, while the dark center poses a collision risk.
 - On landscape screens, **C** switches between follow and wide views. The follow camera looks ahead and moves closer during extraction. Portrait uses the fixed, rotated playfield. Reduced motion starts with a wide view.
@@ -32,7 +32,7 @@ python controls.py --rift
 
 ## Project history
 
-This December 2026 concept is pre-existing work for any future 2027 competition entry. It extends Crystal Drift and NOID Gravity 2, reusing their space art, rendering utilities and flight mechanics. Afterglow adds the projected polygonal ship, hangar, interactive sector map, three routes, station, crystal fracture, storms, vortex, local best times and soundtrack. The ship uses a custom 3D projection onto Canvas 2D, with planar flight physics. Scores remain on the device.
+This December 2026 concept is pre-existing work for any future 2027 competition entry. It extends Crystal Drift and the second flight prototype, reusing their space art, rendering utilities and flight mechanics. Afterglow adds the projected polygonal ship, hangar, interactive sector map, three routes, station, crystal fracture, storms, vortex, local best times and soundtrack. The ship uses a custom 3D projection onto Canvas 2D, with planar flight physics. Scores remain on the device.
 
 ## Optional tests
 

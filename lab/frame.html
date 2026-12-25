@@ -1,19 +1,20 @@
 <!DOCTYPE html><html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NOID Gravity · Laborator PoW</title>
+<title>NOID Galaxy · Laborator PoW</title>
+<link rel="icon" type="image/png" href="../docs/icon.png">
 <style>
 @font-face{font-family:S;src:url(type.woff2)}
 *{box-sizing:border-box}body{margin:0;background:#030c14;color:#effaff;font:16px/1.5 S,system-ui,sans-serif;--mint:#7bffda;--dim:#acbfcb;--line:1px solid #c7f3ff24}body:before{content:"";position:fixed;inset:0;background:linear-gradient(125deg,#000b13c9,#05152366 50%,#030915c7),url(deep-space.webp) center / cover;z-index:-1}
 main{width:min(960px,92%);margin:auto;padding:26px 0 60px}nav,section,header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px}
-nav{padding-bottom:18px;border-bottom:var(--line);font-size:21px;font-weight:650;letter-spacing:-.8px}strong,b{color:var(--mint)}svg{width:32px;vertical-align:middle;margin-right:6px;color:var(--mint)}
+nav{padding-bottom:18px;border-bottom:var(--line);font-size:21px;font-weight:650;letter-spacing:-.8px}strong,b{color:var(--mint)}.galaxy-icon{border-radius:50%;width:36px;vertical-align:middle;margin-right:6px;color:var(--mint)}
 small,.label{font:600 12px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mint)}
 header{margin:23px 0 15px}h1{font-size:clamp(35px,5.3vw,58px);letter-spacing:-.065em;line-height:1.1;margin:9px 0 13px}h2{font-size:21px;letter-spacing:-.04em;margin:0 0 9px}p{color:var(--dim);max-width:700px;margin:6px 0 12px}article{border:var(--line);border-radius:20px;background:#081522ed;padding:clamp(16px,3vw,30px);margin:16px 0}
 section{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-top:var(--line);border-bottom:var(--line);margin:18px 0}section div{padding:16px 0}section div+div{border-left:var(--line);padding-left:18px}section span{font-size:clamp(20px,3vw,34px);font-weight:650;letter-spacing:-.04em;display:block}section small{color:var(--dim);font-size:11px}
 button,input,select{font:inherit;border:var(--line);background:#102533;color:white;border-radius:10px;padding:12px 18px}button{cursor:pointer;font-weight:650}button:not(:disabled):hover{border-color:var(--mint);filter:brightness(1.08)}button:disabled{opacity:.45;cursor:default}.go{background:var(--mint);color:#03261f}.actions{justify-content:start;flex-wrap:wrap;margin-top:18px}#stop{color:#ffcb9e;border-color:#f5a36077}#light{display:inline-block;border-radius:50%;width:9px;height:9px;background:var(--mint);box-shadow:0 0 14px var(--mint);margin-right:9px}#stage{font-size:18px;font-weight:650}#device{color:var(--dim);font-size:13px;text-align:right;overflow-wrap:anywhere}#track{height:5px;border-radius:8px;background:#193447;margin:14px 0;overflow:hidden}#progress{height:100%;width:0;background:var(--mint);transition:width .16s}details{border-top:var(--line);padding:14px 0 0;margin-top:20px}summary{cursor:pointer;color:#d8e7ed}pre{font:13px/1.7 monospace;overflow-wrap:anywhere;white-space:pre-wrap;color:#caf5ec;max-height:21em;overflow:auto}.note,footer{font-size:14px;color:var(--dim)}footer{padding:8px 2px}input[type=text]{width:100%;margin:8px 0 14px;font-family:monospace}label{display:block;margin-top:10px}input[type=checkbox]{accent-color:#76ffcf;vertical-align:middle;height:18px;width:18px}#pool{border-color:#ffbc7380}#pool small{color:#ffc17f}#poolResult{font-weight:650;color:#ffdbac}#output{font:13px/1.5 monospace;background:#04101a;color:#bfe4fb;width:100%;border:var(--line);padding:10px}#detail{overflow-wrap:anywhere}[hidden]{display:none!important}a{color:inherit}
 @media(max-width:620px){nav{font-size:17px}nav small{font-size:10px}header{margin:25px 0 18px}section div+div{padding-left:9px}section small{font-size:9px;letter-spacing:.01em}section span{font-size:17px}.row{align-items:start;flex-direction:column;gap:4px}#device{text-align:left}button{font-size:14px;padding:12px 14px}.actions{gap:8px}}
 </style></head><body><main>
-<nav><div><svg viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="2.8"><circle cx="16" cy="16" r="13"/><path d="M12 13l5-4v14"/></svg>NOID <strong>Gravity</strong></div><small id="tag">Test local · WebGPU</small></nav>
-<header><div><small>Parano1d &nbsp; / &nbsp; Poseidon2b</small><h1>Gravity Lab 0.2</h1><p>Poți verifica separat legătura cu Suprnova, calculul WebGPU și acceptarea unui share.</p></div></header>
+<nav><div><img class="galaxy-icon" src="../docs/icon.png" alt="">NOID <strong>Galaxy</strong></div><small id="tag">Test local · WebGPU</small></nav>
+<header><div><small>Parano1d &nbsp; / &nbsp; Poseidon2b</small><h1>Galaxy Lab 0.2</h1><p>Poți verifica separat legătura cu Suprnova, calculul WebGPU și acceptarea unui share.</p></div></header>
 <article hidden id="network">
 <small>01 · Fără wallet sau mining</small><h2>Conexiunea cu Suprnova</h2>
 <p>Verifică DNS, TCP, TLS și răspunsul Stratum. Pool-ul vede IP-ul tău. În modul automat, dacă serverul EU nu răspunde, încercăm și EU-2 înainte de autorizare. Ambele folosesc TLS pe portul 3341.</p>
@@ -33,13 +34,13 @@ button,input,select{font:inherit;border:var(--line);background:#102533;color:whi
 <article hidden id="pool">
 <small>03 · Opțional · Mining real · Suprnova</small>
 <h2>Verifică un share la pool</h2>
-<p>Folosește doar adresa ta publică de primire NOID. Pool-ul vede adresa, IP-ul și numele workerului <b>gravityLab</b>. Conexiunea TLS trece prin serverul local. Testul se încheie la prima acceptare sau după cel mult 3 minute.</p>
+<p>Folosește doar adresa ta publică de primire NOID. Pool-ul vede adresa, IP-ul și numele workerului <b>galaxyLab</b>. Conexiunea TLS trece prin serverul local. Testul se încheie la prima acceptare sau după cel mult 3 minute.</p>
 <p>Poate folosi intens GPU-ul și consumă electricitate. Un share acceptat nu garantează o plată. Dacă timpul expiră fără un share, testul rămâne neconcludent.</p>
 <label>Adresă publică NOID<input id="addr" type="text" autocomplete="off" placeholder="o1…" maxlength="502" spellcheck="false"></label>
 <label><input type="checkbox" id="consent"> Autorizez acest test de mining real, pe dispozitivul meu, pentru adresa de mai sus.</label>
 <div class="actions"><button class="go" id="connect" disabled>Testează la Suprnova</button><button id="halt" hidden>Oprește testul</button></div><p id="poolResult" aria-live="polite">Deblocat după verificarea locală pe un adaptor hardware.</p>
 </article>
-<footer>Gravity Lab 0.2 · Surse de verificare &nbsp; <a href="https://noid.suprnova.cc/StratumProtocol" target="_blank" rel="noreferrer">Protocolul Suprnova</a> &nbsp; · &nbsp; <a href="https://noid.suprnova.cc/stratum/noid-poseidon2b-vectors.json" target="_blank" rel="noreferrer">Vectori publici</a> &nbsp; · &nbsp; <a href="https://github.com/ignotusnemo/parano1d" target="_blank" rel="noreferrer">Parano1d</a>
+<footer>Galaxy Lab 0.2 · Surse de verificare &nbsp; <a href="https://noid.suprnova.cc/StratumProtocol" target="_blank" rel="noreferrer">Protocolul Suprnova</a> &nbsp; · &nbsp; <a href="https://noid.suprnova.cc/stratum/noid-poseidon2b-vectors.json" target="_blank" rel="noreferrer">Vectori publici</a> &nbsp; · &nbsp; <a href="https://github.com/ignotusnemo/parano1d" target="_blank" rel="noreferrer">Parano1d</a>
 <details><summary>Licențe și proveniență</summary><pre>NOTICE_TEXT</pre></details></footer>
 </main>
 <script>

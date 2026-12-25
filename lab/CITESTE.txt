@@ -1,4 +1,4 @@
-NOID Gravity Lab 0.2 pentru Windows
+NOID Galaxy Lab 0.2 pentru Windows
 Diagnostic Suprnova și test WebGPU
 
 Cum pornești
@@ -9,7 +9,7 @@ Cum pornești
 
    node bridge.mjs
 
-4. Lasă terminalul deschis. În Chrome sau Edge, deschide adresa completă http://127.0.0.1 cu portul afișat în terminal. Portul se poate schimba la fiecare pornire. Verifică dacă scrie Gravity Lab 0.2. Deschiderea directă a fișierului HTML permite doar testul offline.
+4. Lasă terminalul deschis. În Chrome sau Edge, deschide adresa completă http://127.0.0.1 cu portul afișat în terminal. Portul se poate schimba la fiecare pornire. Verifică dacă scrie Galaxy Lab 0.2. Deschiderea directă a fișierului HTML permite doar testul offline.
 
 01. Verifică legătura
 
@@ -25,7 +25,7 @@ Apasă „Rulează testul local”. Așteaptă rezultatele 6/6 pentru CPU și 6/
 
 03. Probă opțională de mining real
 
-Continuă numai pe dispozitivul tău, dacă dorești. Introdu exclusiv adresa publică de primire NOID de forma o1… și verific-o. Nu introduce fraza de recuperare, o cheie privată, o parolă sau un fișier de wallet. Suprnova va vedea adresa publică, IP-ul și numele workerului gravityLab. Bifează acordul și apasă „Testează la Suprnova”. Supraveghează testul.
+Continuă numai pe dispozitivul tău, dacă dorești. Introdu exclusiv adresa publică de primire NOID de forma o1… și verific-o. Nu introduce fraza de recuperare, o cheie privată, o parolă sau un fișier de wallet. Suprnova va vedea adresa publică, IP-ul și numele workerului galaxyLab. Bifează acordul și apasă „Testează la Suprnova”. Supraveghează testul.
 
 AUTHORIZE OK indică acceptarea adresei și a workerului. Expirarea timpului de răspuns nu dovedește un refuz. „Acceptate 1” reprezintă confirmarea unui share de către pool. Nu garantează o plată. Dacă întâmpini probleme, copiază din nou diagnosticul din prima secțiune după proba reală. Jurnalul se actualizează și nu include adresa.
 

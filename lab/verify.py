@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page = browser.new_page()
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.goto((ROOT / "Gravity-PoW.html").as_uri())
+    page.goto((ROOT / "Galaxy-PoW.html").as_uri())
     assert page.is_hidden("#pool") and page.is_hidden("#network")
     assert page.evaluate("bridge === null && current === null")
     print("Offline page opened with no active session.")

@@ -1,4 +1,4 @@
-Gravity Lab · experiment independent. Aplicația nu este afiliată cu Suprnova sau Parano1d.
+Galaxy Lab · experiment independent. Aplicația nu este afiliată cu Suprnova sau Parano1d.
 Parametri, exemple PoW și praguri istorice din setul public Suprnova
 https://noid.suprnova.cc/stratum/noid-poseidon2b-vectors.json
 https://noid.suprnova.cc/StratumProtocol
@@ -6,7 +6,7 @@ Conversii de bază GF(2^128) din noid_core/src/hardware.rs, reformătate ca date
 Ported from hekate-math. Copyright (C) 2026 Paranoid Zero. Apache-2.0.
 https://github.com/ignotusnemo/parano1d
 Implementări JS și WGSL independente, conform noid_poseidon2b și noid_chain.
-Fundal și font din NOID Gravity · Afterglow.
+Fundal și font din NOID Galaxy · Afterglow.
 
                                  Apache License
                            Version 2.0, January 2004

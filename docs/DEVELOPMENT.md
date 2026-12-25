@@ -2,7 +2,7 @@
 
 ## 15 December 2026 · Initial public source snapshot
 
-This snapshot records work done before the January 2027 build period. The commits import existing prototypes and document the starting point. Earlier local iterations included NOID Gravity 2 and Crystal Drift.
+This snapshot records work done before the January 2027 build period. The commits import existing prototypes and document the starting point. Earlier local iterations included the second flight prototype and Crystal Drift.
 
 ### Flight
 
@@ -10,7 +10,7 @@ Afterglow uses a custom ship projection drawn with Canvas 2D and planar flight p
 
 ### Proof of work
 
-Gravity Lab 0.2 runs separately. The local bridge logs DNS, TCP, TLS, Stratum subscription and authorization independently. Two direct TCP timeouts motivated a separate connection check. A later session reached Suprnova through WARP and the pool confirmed one candidate. No payout was verified. InnovLab has only passed a TCP reachability check.
+Galaxy Lab 0.2 runs separately. The local bridge logs DNS, TCP, TLS, Stratum subscription and authorization independently. Two direct TCP timeouts motivated a separate connection check. A later session reached Suprnova through WARP and the pool confirmed one candidate. No payout was verified. InnovLab has only passed a TCP reachability check.
 
 ### Reproducing the checks
 
@@ -44,7 +44,7 @@ The [Rift preview](../game/README.md#rift-preview) adds a follow camera, a secon
 
 All work in this entry predates the January build period. [Odyssey](../odyssey/) adds a separate WebGL 2 game to the existing prototypes. Nadir Passage has a six-kilometre outbound route, a return leg and two optional stops. Each flight starts with a new debris field. The simulation uses simplified gravity and spherical collisions. The ship design, music, font and sky texture carry over from the earlier prototypes.
 
-The 59-second trailer was also produced before the hackathon. The video combines game footage with scripted flights, extra camera angles, an adapted instrument display, titles and sound design. The public edit uses music based on the game's original score. Extraction in the trailer is simulated. The pool acknowledgement above came from Gravity Lab alone.
+The 59-second trailer was also produced before the hackathon. The video combines game footage with scripted flights, extra camera angles, an adapted instrument display, titles and sound design. The public edit uses music based on the game's original score. Extraction in the trailer is simulated. The pool acknowledgement above came from Galaxy Lab alone.
 
 ### Reproduce the Odyssey checks
 
@@ -58,6 +58,14 @@ npm run build
 ```
 
 The tests cover reproducible fields, gravitational attraction and a two-rock collision. The [browser check](../odyssey/verify.py) exercises the packaged HTML offline. With Python Playwright and Chromium installed, run `python verify.py` from the same folder. You can set `CHROME` to a local Chromium executable.
+
+## 25 December 2026 · NOID Galaxy
+
+The project adopted the name NOID Galaxy to match its planned domain, `noidgalaxy.app`. The preceding snapshot is commit `d4a622c`. This pre-hackathon update covers the [logo](logo.png), [cover](cover.jpg), trailer titles, screenshots, game and lab interfaces, filenames and documentation. The public trailer retains the original score.
+
+The games keep their existing save keys. Browser storage depends on the site and browser profile. For local HTML files, renaming or moving the file can also change which saves the browser can see. To keep the same path, back up the earlier file and use its filename for the new build.
+
+Rebuild Galaxy Lab and restart its local bridge together. The client and bridge now use the same `x-galaxy` header and the pool worker name is `galaxyLab`. Flight and live pool testing remain separate.
 
 ### Next experiment
 

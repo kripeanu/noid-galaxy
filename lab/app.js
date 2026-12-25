@@ -46,7 +46,7 @@ function refresh() {
 async function rpc(s, op, fields = {}) {
   const resp = await fetch("/session", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-gravity": bridge },
+    headers: { "content-type": "application/json", "x-galaxy": bridge },
     body: JSON.stringify({ op, id: s.id, ...fields }),
     keepalive: op === "stop",
     signal: AbortSignal.timeout(4000),
@@ -416,7 +416,7 @@ async function run(isLive) {
     el("poolResult").textContent = "Verificare locală în curs.";
   }
   log(
-    isLive ? "Sesiune Suprnova · test real" : "Gravity Lab · diagnostic WebGPU",
+    isLive ? "Sesiune Suprnova · test real" : "Galaxy Lab · diagnostic WebGPU",
   );
   refresh();
   el("copy").textContent = "Copiază raportul";

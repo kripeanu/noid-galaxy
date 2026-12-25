@@ -1,10 +1,10 @@
-# NOID Gravity · Odyssey
+# NOID Galaxy · Odyssey
 
-**Nadir Passage** is a standalone 3D flight expedition based on NOID Gravity Rift. The ship leaves Haven, crosses approximately 6 km of space, extracts crystals from Amethyst and returns with a full hold. This edition contains one sector and two difficulty modes. It leaves Rift and the separate Gravity Lab untouched.
+**Nadir Passage** is a standalone 3D flight expedition based on NOID Galaxy Rift. The ship leaves Haven, crosses approximately 6 km of space, extracts crystals from Amethyst and returns with a full hold. This edition contains one sector and two difficulty modes. It leaves Rift and the separate Galaxy Lab untouched.
 
 ## Play
 
-Open the built `NOID-Gravity-Odyssey.html` in a desktop browser with WebGL 2 and hardware acceleration. Chrome or Edge is recommended. Assets and engine code are embedded. There is no server, wallet, pool connection or cryptocurrency mining. The game tries to store paint, difficulty and best times in browser local storage. Turn on audio with the speaker button.
+Open the built `NOID-Galaxy-Odyssey.html` in a desktop browser with WebGL 2 and hardware acceleration. Chrome or Edge is recommended. Assets and engine code are embedded. There is no server, wallet, pool connection or cryptocurrency mining. The game tries to store paint, difficulty and best times in browser local storage. Turn on audio with the speaker button.
 
 - Start with **Launch flight**, or open **Sector map** and choose a waypoint first. **Hangar** lets you inspect the Vesper MK II and select its finish.
 - Guidance turns the ship toward the selected destination and slows down on approach. It leaves collision avoidance to the pilot. The orange warning marks a predicted near encounter. Slide sideways early.
@@ -34,7 +34,7 @@ npm test
 npm run build
 ```
 
-Open the resulting `NOID-Gravity-Odyssey.html`. The file `index.html` is the input template. The build embeds the script bundle, music, font and sky texture.
+Open the resulting `NOID-Galaxy-Odyssey.html`. The file `index.html` is the input template. The build embeds the script bundle, music, font, shared icon from `../docs/icon.png` and sky texture.
 
 ## Optional browser check
 
@@ -43,8 +43,8 @@ Install Python Playwright and Chromium, then run `python verify.py` here. Set `C
 ## Implementation
 
 - `main.js` controls the flight, camera, extraction, navigation, HUD and audio.
-- `physics.js` and `random.js` populate seven spatial regions from a fresh seed per launch. Gravity changes the trajectories. A broad-phase sweep finds potential rock collisions before the impulse solver exchanges momentum. The game uses simplified forces and spherical collision volumes.
+- `physics.js` and `random.js` populate seven spatial regions from a fresh seed per launch. Gravitational forces change trajectories. A broad-phase sweep finds potential rock collisions before the impulse solver exchanges momentum. The game uses simplified forces and spherical collision volumes.
 - `art.js` and `ship.js` generate the hull, stations, crystal deposit, rocks, dust and planets. The black hole uses a custom shader. Distant planets are scenery. The playable area is a bounded sector.
 - `physics.test.js` tests field generation, attraction and a two-body collision.
 
-The ship design, Space Grotesk, music and sky artwork carry forward from NOID Gravity. This pre-hackathon prototype was built with AI assistance. Three.js and Space Grotesk notices are in `THREE-LICENSE.txt` and `assets/SpaceGrotesk.txt` and included in the built HTML.
+The ship design, Space Grotesk, music and sky artwork carry forward from NOID Galaxy. This pre-hackathon prototype was built with AI assistance. Three.js and Space Grotesk notices are in `THREE-LICENSE.txt` and `assets/SpaceGrotesk.txt` and included in the built HTML.

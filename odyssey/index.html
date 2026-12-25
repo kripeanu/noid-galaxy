@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NOID Gravity · Odyssey</title>
+<title>NOID Galaxy · Odyssey</title>
+<link rel="icon" type="image/png" href="../docs/icon.png">
 <!--license-->
 <style>
 @font-face{font-family:Space;src:url(assets/type.woff2)}
@@ -26,7 +27,7 @@ footer{bottom:3.8%;padding-top:2.8vh;border-top:1px solid var(--line)}
 .brand{letter-spacing:-.05em;font-size:1.39em;font-weight:700;gap:.42em}
 .brand span span{color:var(--mint)}
 svg{width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
-.brand svg{height:1.5em;width:1.5em;color:var(--mint)}
+.galaxy-icon{border-radius:50%;height:1.5em;width:1.5em;color:var(--mint)}
 nav{height:100%;position:absolute;left:50%;transform:translateX(-50%);gap:2.6vw}
 nav button{height:100%;font-size:.96em;white-space:nowrap;gap:8px;color:#c5cede;position:relative}
 nav .active{color:var(--mint)}nav .active:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--mint);box-shadow:0 0 15px var(--mint)}
@@ -93,7 +94,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 </style></head><body>
 <canvas id="view"></canvas><div id="shade"></div><canvas id="overlay"></canvas>
 <header>
-<button id="brand" class="brand"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke-width="2.8"/><path d="M13 14l6-5v18" stroke-width="3.6"/></svg><span>NOID <span>Gravity</span></span></button>
+<button id="brand" class="brand"><img class="galaxy-icon" src="../docs/icon.png" alt=""><span>NOID <span>Galaxy</span></span></button>
 <nav id="nav"><button id="deck" class="active" data-icon="ship">Flight deck</button><button id="map" data-icon="map">Sector map</button><button id="bay" data-icon="bay">Hangar</button></nav>
 <div class="row"><button id="help" class="round" aria-label="Flight controls" data-icon="help"></button><button id="sound" class="round" aria-label="Toggle sound" data-icon="mute"></button><button id="full" class="round" aria-label="Fullscreen" data-icon="full"></button><button id="pause" hidden class="round" aria-label="Pause" data-icon="pause"></button></div>
 </header>
@@ -114,7 +115,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <div id="touch"><button id="turbo" class="ghost">Boost</button><button id="brake" class="ghost">Brake</button><button id="align" class="ghost">Align</button></div>
 </section>
 <div id="modal" hidden><article id="card"><button id="close" class="round" aria-label="Close" data-icon="close"></button><small id="category"></small><h2 id="heading"></h2><div id="content"></div><div class="row" id="options"></div></article></div>
-<div id="curtain"><small id="load">NOID Gravity &nbsp; / &nbsp; Assembling sector</small><span></span></div>
+<div id="curtain"><small id="load">NOID Galaxy &nbsp; / &nbsp; Assembling sector</small><span></span></div>
 <audio id="score" loop preload="none" src="assets/score.mp3"></audio>
 <script>window.addEventListener('error',function(){document.getElementById('load').textContent='Flight deck unavailable. Open the downloaded HTML in a WebGL 2 browser with hardware acceleration enabled.'})</script>
 <script>/*bundle*/</script></body></html>

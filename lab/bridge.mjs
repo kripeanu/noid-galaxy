@@ -9,7 +9,7 @@ const endpoints = ["noid.suprnova.cc", "stratum-eu2.suprnova.cc"];
 const port = 3341;
 const key = randomBytes(24).toString("hex");
 const html = readFileSync(
-  new URL("Gravity-PoW.html", import.meta.url),
+  new URL("Galaxy-PoW.html", import.meta.url),
   "utf8",
 ).replace("/*LOCAL*/null", JSON.stringify(key));
 const isHex = (x, size) =>
@@ -119,7 +119,7 @@ function receive(s, m) {
     note(s, "SUBSCRIBE OK · parano1d-stratum-v1");
     if (s.probe) return close(s);
     phase(s, "authorize", "AUTHORIZE · solicitare trimisă", 30000);
-    send(s, 2, "mining.authorize", s.address + ".gravityLab", "x");
+    send(s, 2, "mining.authorize", s.address + ".galaxyLab", "x");
     s.address = "";
     return;
   }
@@ -192,7 +192,7 @@ function dial(s) {
     if (!sock.authorized) return close(s, "Certificat TLS neverificat. Oprit.");
     note(s, "TLS OK · " + sock.getProtocol());
     phase(s, "subscribe", "SUBSCRIBE · solicitare trimisă", 18000);
-    send(s, 1, "mining.subscribe", "GravityLab/0.2.0");
+    send(s, 1, "mining.subscribe", "GalaxyLab/0.2.0");
   });
   sock.setEncoding("utf8");
   sock.on("data", (chunk) => {
@@ -360,7 +360,7 @@ const server = http.createServer(async (req, res) => {
     req.method !== "POST" ||
     req.url !== "/session" ||
     req.headers.origin !== origin ||
-    req.headers["x-gravity"] !== key ||
+    req.headers["x-galaxy"] !== key ||
     req.headers["content-type"] !== "application/json"
   )
     return reply(403, "{}");
@@ -379,7 +379,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(0, "127.0.0.1", () => {
   origin = "http://127.0.0.1:" + server.address().port;
   console.log(
-    "Gravity Lab 0.2 · " +
+    "Galaxy Lab 0.2 · " +
       origin +
       "\nOprire: Ctrl+C. Alege verificarea conexiunii în browser.",
   );

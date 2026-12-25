@@ -1,36 +1,40 @@
-![NOID Gravity cover with a ship banking around a black hole](docs/cover.jpg)
+![NOID Galaxy cover with a ship banking around a black hole](docs/cover.jpg)
 
-# NOID Gravity
+# NOID Galaxy
+
+**Planned home** · `noidgalaxy.app` · [Project logo](docs/logo.png)
 
 Fly six kilometres from Haven to the Amethyst asteroid. Dodge moving debris, match an extraction arc that reverses at half cargo, then bring the crystals home before time runs out.
 
 **Parano1d Global Hackathon · Gaming & NFTs**
 
-**Pre-hackathon work as of 18 December 2026** · The flight games simulate extraction. Only the separate Gravity Lab has connected to a mining pool.
+**Pre-hackathon work as of 25 December 2026** · The flight games simulate extraction. Only the separate Galaxy Lab has connected to a mining pool.
 
-[Download Odyssey for offline play](https://github.com/kripeanu/noid-gravity/raw/refs/heads/main/odyssey/NOID-Gravity-Odyssey.html) · [Watch the 59-second trailer](https://github.com/kripeanu/noid-gravity/raw/refs/heads/main/docs/odyssey-trailer.mp4) · [Source and controls](odyssey/)
+[Download Odyssey for offline play](odyssey/NOID-Galaxy-Odyssey.html?raw=true) · [Watch the 59-second trailer](docs/odyssey-trailer.mp4?raw=true) · [Source and controls](odyssey/)
 
 ## What existed before the hackathon
+
+On 25 December I renamed the project to **NOID Galaxy** and refreshed the logo, cover, game builds, screenshots and trailer titles. The [development log](docs/DEVELOPMENT.md) tracks the earlier work in this same repository.
 
 I built the following prototypes and prepared the media before the 1–14 January 2027 build period. I used AI assistance from Echo (OpenAI ChatGPT) for implementation, testing, research, writing, artwork and trailer production.
 
 | Pre-existing work | What already works |
 | --- | --- |
-| [Early flight prototypes and Afterglow](game/) | Crystal Drift and NOID Gravity 2 led to a Canvas flight game with three sectors, Expert mode, a hangar, a map, saved times, music and introductory Gravity Academy tips. |
+| [Early flight prototypes and Afterglow](game/) | Crystal Drift and the second flight prototype led to a Canvas flight game with three sectors, Expert mode, a hangar, a map, saved times, music and introductory Galaxy Academy tips. |
 | [Rift](game/README.md#rift-preview) | Event Horizon gained a follow camera, a wide view, an animated accretion disk and two orbiting hazards. |
 | [Odyssey](odyssey/) | A separate Three.js and WebGL 2 expedition with a 3D ship, moving debris, collisions, gravity, optional stops, guided and manual flight, simulated extraction and docking. |
-| [Gravity Lab 0.2](lab/) | CPU and WebGPU reference checks, a local benchmark, a Node.js bridge and an opt-in Stratum test. Suprnova accepted one share in a separate test session. |
+| [Galaxy Lab 0.2](lab/) | CPU and WebGPU reference checks, a local benchmark, a Node.js bridge and an opt-in Stratum test. Suprnova accepted one share in a separate test session. |
 | [Project media](docs/) | Cover, logo, gameplay images, earlier previews and the Odyssey trailer. Two edits of the Odyssey trailer were made. Only the edit with an original score and sound effects is included here. |
 
 **What remains for January** is the [opt-in link between flight and proof of work](#what-i-plan-to-build-during-the-hackathon). All current missions work offline without a wallet.
 
-Odyssey reuses the earlier ship design, sky, soundtrack and Space Grotesk font. It uses Three.js for rendering and Rolldown for bundling. Gravity Lab uses Suprnova’s published protocol and test vectors, plus field conversion constants from Parano1d. See the [source credits](lab/NOTICE) and [development log](docs/DEVELOPMENT.md).
+Odyssey reuses the earlier ship design, sky, soundtrack and Space Grotesk font. It uses Three.js for rendering and Rolldown for bundling. Galaxy Lab uses Suprnova’s published protocol and test vectors, plus field conversion constants from Parano1d. See the [source credits](lab/NOTICE) and [development log](docs/DEVELOPMENT.md).
 
 ## Odyssey · Nadir Passage
 
 ![Vesper flying through the asteroid belt toward Amethyst in Odyssey](docs/odyssey.jpg)
 
-Download the HTML above and open it locally in a desktop browser with WebGL 2 and hardware acceleration. The file includes the engine and assets. No installation is needed to play.
+Download the HTML above (use **Download raw file** if GitHub opens a preview) and open it locally in a desktop browser with WebGL 2 and hardware acceleration. The file includes the engine and assets. No installation is needed to play.
 
 1. Choose **Launch flight** for the direct route, or press **M** to detour through Caldera for repairs or Echo for 35 extra seconds.
 2. Guidance points you toward your destination. Use **Q / E** to dodge sideways, **Shift** to boost and **Space** to brake. Press **F** for manual flight.
@@ -46,7 +50,7 @@ From the root of this repository, run the following with Python 3.9 or newer. On
 python game/build.py
 ```
 
-Open **`game/NOID-Gravity-Afterglow.html`** in a browser. The build embeds the artwork, font and soundtrack into one file. No package installation is needed to play.
+Open **`game/NOID-Galaxy-Afterglow.html`** in a browser. The build embeds the artwork, font and soundtrack into one file. No package installation is needed to play.
 
 1. Start with **Crystal Drift**. Steer with WASD, arrow keys or a drag. Hold Space to brake.
 2. Stay inside the mint arc as it moves. Watch for its direction change at half cargo.
@@ -60,7 +64,7 @@ Open **`game/NOID-Gravity-Afterglow.html`** in a browser. The build embeds the a
 | Helios Reach | Solar Tempest | Correct your course during solar gusts. |
 | Nadir Rift | Event Horizon | Navigate around the black hole and bring the crystals home. |
 
-All three sectors have an Expert mode. The hangar, sector map, best times and short Gravity Academy tips are in the [game source](game/).
+All three sectors have an Expert mode. The hangar, sector map, best times and short Galaxy Academy tips are in the [game source](game/).
 
 ## Rift preview · Event Horizon
 
@@ -70,11 +74,11 @@ Try a separate December visual experiment with a follow camera, a luminous accre
 python game/build.py --rift
 ```
 
-Open **`game/NOID-Gravity-Rift.html`** and launch Event Horizon. Its scores and settings are separate from Afterglow. The preview works offline and performs no mining. [Preview notes and checks](game/README.md#rift-preview).
+Open **`game/NOID-Galaxy-Rift.html`** and launch Event Horizon. Its scores and settings are separate from Afterglow. The preview works offline and performs no mining. [Preview notes and checks](game/README.md#rift-preview).
 
 ## What the mining experiment showed
 
-The [Gravity Lab](lab/) prototype runs Poseidon2b in a WebGPU compute shader. A JavaScript CPU reference checks the results. A local Node.js bridge handles the pool connection.
+The [Galaxy Lab](lab/) prototype runs Poseidon2b in a WebGPU compute shader. A JavaScript CPU reference checks the results. A local Node.js bridge handles the pool connection.
 
 | December test | Observation |
 | --- | --- |
@@ -93,7 +97,7 @@ During 1–14 January 2027, the first milestone is one mission that connects fli
 - [ ] Check device and pool compatibility before launch and show a visible stop control.
 - [ ] Keep the flight responsive while the GPU is busy.
 - [ ] Send a pulse back to Haven only when the pool confirms a share.
-- [ ] Explain the result in Gravity Academy, including a flight that produced zero shares.
+- [ ] Explain the result in Galaxy Academy, including a flight that produced zero shares.
 
 Flight time and cargo will determine the score. A player should be able to set a personal best on a run with no accepted shares.
 
@@ -101,8 +105,8 @@ Flight time and cargo will determine the score. A player should be able to set a
 
 - [Development log](docs/DEVELOPMENT.md) records the starting point and verification steps.
 - [Afterglow](game/README.md) includes controls, build notes and browser tests.
-- [Gravity Lab](lab/README.md) covers the offline test, the optional pool session and limitations.
+- [Galaxy Lab](lab/README.md) covers the offline test, the optional pool session and limitations.
 
 Independent community project by [@kripeanu](https://github.com/kripeanu).
 
-Third-party notices are included for [Three.js](odyssey/THREE-LICENSE.txt), [Space Grotesk](game/SpaceGrotesk.txt) and [Gravity Lab dependencies and reference material](lab/NOTICE).
+Third-party notices are included for [Three.js](odyssey/THREE-LICENSE.txt), [Space Grotesk](game/SpaceGrotesk.txt) and [Galaxy Lab dependencies and reference material](lab/NOTICE).

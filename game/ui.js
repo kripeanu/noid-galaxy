@@ -132,7 +132,7 @@ function show() {
     ? "Drag the ship to rotate it. Choose a finish for your hull, engine glow and flight trail."
     : end
       ? result.ok
-        ? "Gravity Academy · " + m[5]
+        ? "Galaxy Academy · " + m[5]
         : floor(ore * 100) +
           "% cargo recovered. " +
           m[4] +

@@ -5,6 +5,7 @@ const bundle = await rolldown({ input: "main.js" });
 const { output } = await bundle.generate({ format: "iife", minify: true });
 await bundle.close();
 let page = read("index.html")
+  .replaceAll("../docs/icon.png", "data:image/png;base64," + fs.readFileSync("../docs/icon.png").toString("base64"))
   .replace("/*bundle*/", () =>
     output[0].code.replaceAll("</script", "<\\/script"),
   )
@@ -29,4 +30,4 @@ for (const [file, type] of Object.entries({
       ";base64," +
       fs.readFileSync("assets/" + file).toString("base64"),
   );
-fs.writeFileSync("NOID-Gravity-Odyssey.html", page);
+fs.writeFileSync("NOID-Galaxy-Odyssey.html", page);

@@ -12,7 +12,7 @@ const rift = (() => {
   switchView.id = "riftView";
   switchView.onclick = toggle;
   document.body.insertBefore(switchView, $("pausePanel"));
-  document.title = "NOID Gravity · Rift preview";
+  document.title = "NOID Galaxy · Rift preview";
   const css = document.createElement("style");
   css.textContent = `
     #riftView{position:absolute;bottom:3%;right:3%;font-size:13px;gap:9px;

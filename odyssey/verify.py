@@ -11,7 +11,7 @@ def check(page):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("request", lambda req: errors.append(req.url)
             if req.url.startswith(("http:", "https:")) else None)
-    page.goto(Path(__file__).with_name("NOID-Gravity-Odyssey.html").resolve().as_uri())
+    page.goto(Path(__file__).with_name("NOID-Galaxy-Odyssey.html").resolve().as_uri())
     page.wait_for_function("document.querySelector('#paint').children.length === 5")
     page.click("#bay")
     page.click("#paint button:nth-child(3)")

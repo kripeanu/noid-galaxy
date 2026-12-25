@@ -7,7 +7,7 @@ p=b.new_page(viewport={'width':1280,'height':720})
 p.on('pageerror',lambda e:print('ERROR',e,flush=True))
 p.add_init_script("window.requestAnimationFrame=f=>window.advance=f")
 variant = 'Rift' if '--rift' in sys.argv else 'Afterglow'
-p.goto(Path(f'NOID-Gravity-{variant}.html').resolve().as_uri())
+p.goto(Path(f'NOID-Galaxy-{variant}.html').resolve().as_uri())
 ev=p.evaluate
 ev("async()=>{await document.fonts.ready;await Promise.all([sun,flare,disc,bg].map(x=>x.decode()));size();advance(0)}")
 def snap(name):

@@ -1221,7 +1221,7 @@ function finish(ok, reason) {
       id +
       " time &nbsp; " +
       best[id].toFixed(1) +
-      " s</p><p><em>Gravity Academy</em><br>In a real mining pool, a share confirms work that meets the pool target. This flight simulated extraction. It used no mining pool.</p>";
+      " s</p><p><em>Galaxy Academy</em><br>In a real mining pool, a share confirms work that meets the pool target. This flight simulated extraction. It used no mining pool.</p>";
   else
     text +=
       "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
