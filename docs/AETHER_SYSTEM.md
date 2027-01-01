@@ -49,3 +49,13 @@ Periods are calculated from the fictional parameters, using Kepler/Newton. The f
 - [NASA: Black Hole Anatomy](https://science.nasa.gov/universe/black-holes/anatomy/) and [Black Hole with Accretion Disk Visualization](https://science.nasa.gov/svs/black-hole-with-accretion-disk-visualization/) — shadow, lensing and matter-fed disks. Do not use the luminous disk for dormant Nadir without a physical scenario.
 
 These references support scientific principles and visual inspiration, not the invented bodies' discovery or precise habitability. No protected recordings or third-party game assets are incorporated.
+
+### Atlas milestone — 1 January 2027
+The Aether atlas has been connected to the flight deck and local sector map. It uses
+the canonical ephemeris, five chart scopes, a time slider and playback, focus on any
+body, computed diameter/irradiance/period/distance, and a clearly labeled
+linear/logarithmic schematic chart. Marker size is symbolic. Only Amethyst,
+Frostline, Ember and Emerald Wake can currently launch their existing local
+expeditions from the atlas. Other worlds are explicitly survey-only until
+their flight routes are implemented. This interface is not yet the full-scale
+rendered space system or time-compressed interplanetary transfer simulation.

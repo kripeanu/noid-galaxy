@@ -1,3 +1,4 @@
+import {mountAetherAtlas} from "./aether-atlas.js";
 import {launchState,fade,duration,cometId,track,signal,recover} from "./expedition.js";
 import {bayGear,driveSound} from "./ignition.js";
 import {createComet,aurora} from "./wake.js";
@@ -517,6 +518,7 @@ function setUI() {
   $("expert").textContent = hard ? "Expert on" : "Expert mode";
   $("distance").hidden = bay;
   $("contract").hidden=bay;
+  $("atlasLink").hidden=bay;
   $("contract").textContent=stores.Emerald?"✓  Emerald Wake   /   Fly again  ↗":"New mission   /   Emerald Wake  ↗";
   $("sound").innerHTML=svg(audio?"sound":"mute");
   $("paint").hidden = !bay;
@@ -1328,7 +1330,9 @@ function renderFlight(dt) {
   hud();
 }
 
+let activeAtlas=null;
 function closeModal() {
+  activeAtlas?.dispose();activeAtlas=null;
   if (modal === "end") {
     navId = 1;
     menu();
@@ -1340,6 +1344,7 @@ function closeModal() {
   sound();
 }
 function dialog(id, section, title, html, actions) {
+  activeAtlas?.dispose();activeAtlas=null;
   modal = id;
   clearInput();
   sound();
@@ -1491,10 +1496,18 @@ function finish(ok, reason) {
   document.querySelector(".echo-end").textContent = endCaption;
   if (!document.hidden) echoVoice.say(endEvent, endCaption);
 }
+function openAetherAtlas(){
+  dialog("atlas","AETHER / SYSTEM NAVIGATION","Orbital atlas",'<div id="atlasRoot"></div>',
+    [[S?"Return to flight":"Back to deck",closeModal],["Local sector map",map]]);
+  activeAtlas=mountAetherAtlas($("atlasRoot"),{canLaunch:!S,onRoute:index=>{
+    if(S)return;
+    navId=index;closeModal();launch();
+  }});
+}
 function map() {
   if(S?.pursuit){
     dialog("map","Flight recorder   /   01","Emerald Wake",
-      "<p>Trace the three beacons drifting in the comet’s wake. Hold X or Scan for 2.4 seconds while facing each beacon, between 25 and 174 m away and below 52 m/s. Release boost for assisted braking.</p><p>Signals recovered: "+S.fragments+" / 3. Return the recording safely to Haven to unlock emerald trails.</p>",[["Resume",closeModal]]);
+      "<p>Trace the three beacons drifting in the comet’s wake. Hold X or Scan for 2.4 seconds while facing each beacon, between 25 and 174 m away and below 52 m/s. Release boost for assisted braking.</p><p>Signals recovered: "+S.fragments+" / 3. Return the recording safely to Haven to unlock emerald trails.</p>",[["Resume",closeModal],["Aether atlas",openAetherAtlas]]);
     return;
   }
 
@@ -1615,6 +1628,7 @@ function map() {
           else radio("reroute", {destination: chartSites[chosen].name});
         },
       ],
+      ["Aether atlas",openAetherAtlas],
       ["Back", closeModal],
     ],
   );
@@ -1627,6 +1641,7 @@ function map() {
   }
   paintMap();
 }
+$("atlasLink").onclick=openAetherAtlas;
 $("contract").onclick = ()=>{
   dialog("briefing","Special contract   /   01","Emerald Wake",
   "<p>Three lost beacons are drifting behind a comet. One is transmitting your own ship ID.</p><p>Follow guidance. Dodge rocks, release boost, and hold <em>X</em> or <em>Scan</em> below 52 m/s within 25–174 m of each beacon. Bring the recording home.</p><p>Reward   /   Emerald engine trails</p>",

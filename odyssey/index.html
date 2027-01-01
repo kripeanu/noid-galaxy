@@ -102,6 +102,44 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 @media(max-width:550px){body.flying .brand span{display:none}body.flying header .row{gap:4px}body.flying header .round{font-size:10px}}
 #contract{color:var(--mint);font-weight:600;margin-top:1em;letter-spacing:.02em;border-bottom:1px solid #71ffdf65;padding:.4em 0}
 #contract:hover{color:white}
+#missionLinks{display:flex;flex-wrap:wrap;gap:0 .9em;align-items:center}
+#atlasLink{color:var(--mint);font-weight:650;font-size:.91em;margin-top:1em;padding:.3em 0;border-bottom:1px solid #71ffdf65}
+#atlasLink:hover{color:white}
+#modal:has(#atlasRoot){place-items:start center;padding:clamp(8px,2vw,20px)}
+#card:has(#atlasRoot){width:min(1060px,100%);padding:clamp(14px,2.5vw,32px);margin:auto;box-shadow:0 20px 100px #010613;max-width:100%}
+#card:has(#atlasRoot) h2{font-size:clamp(30px,4vw,48px);margin:.2em 0 .28em}
+#atlasRoot{font-size:clamp(12px,1.3vw,16px)}
+.atlas-eyes{display:flex;justify-content:space-between;align-items:center;gap:.7em;margin:.65em 0}
+.atlas-eyes div:first-child{display:grid;gap:.25em}
+.atlas-eyes .eyebrow{font-size:.7em;letter-spacing:.12em}.atlas-eyes .eyebrow:before{width:1.4em}.atlas-eyes strong{font:600 .9em ui-monospace,monospace;color:#d4e2f2}
+.atlas-live{color:var(--mint);font:600 .7em ui-monospace,monospace;white-space:nowrap}
+.atlas-controls,.atlas-times{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;margin:.5em 0}
+#atlasRoot .ghost{font-size:.8em;padding:.45em .68em;min-height:2.4em;border-radius:.4em}
+.atlas-controls button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#123443}
+.atlas-chart-wrap{position:relative;border:1px solid #80c1d63d;background:#030b19;border-radius:12px;overflow:hidden}
+#atlasChart{width:100%;height:clamp(230px,44vh,390px);display:block;cursor:crosshair}
+.atlas-main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr);gap:1em;align-items:start}
+.atlas-map-panel,.atlas-info-panel{min-width:0}
+.atlas-info-panel{background:#081526aa;padding:.7em;border:1px solid #80c1d62e;border-radius:10px}
+.atlas-info-panel .atlas-bottom{margin:0 0 .7em}
+.atlas-info-panel #atlasFacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.atlas-info-panel #atlasRoute{width:100%;white-space:normal}
+@media(max-width:760px){.atlas-main{grid-template-columns:minmax(0,1fr);gap:.6em}.atlas-info-panel{padding:.6em}#atlasChart{height:clamp(225px,36vh,320px)}}
+#atlasScale{position:absolute;bottom:.7em;left:.8em;color:#c5d5e5;font:600 .7em ui-monospace,monospace;text-shadow:0 1px 6px #000;pointer-events:none}
+#atlasTime{flex:1;min-width:75px;accent-color:var(--mint);margin:0}
+.atlas-bottom{display:flex;align-items:end;justify-content:space-between;gap:.7em;margin:.8em 0;flex-wrap:wrap}
+.atlas-bottom label{color:#91aabf;font:600 .75em ui-monospace,monospace;display:grid;gap:.4em}
+#atlasTarget{font:600 1.28em Space,Arial;color:#f5fbff;background:#0b1a2a;border:1px solid #80c1d63d;padding:.5em .8em;border-radius:6px;max-width:min(100%,46vw)}
+#atlasStatus{color:var(--mint);font:600 .69em ui-monospace,monospace}
+#atlasFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid #80c1d62e;border-radius:9px;overflow:hidden;background:#80c1d622;margin-bottom:.8em}
+#atlasFacts div{background:#0a172a;padding:.6em .75em;display:grid;gap:.32em}
+#atlasFacts small{font:600 .69em ui-monospace,monospace;color:#a3bbd1;letter-spacing:.07em}
+#atlasFacts strong{font:600 1em Space,Arial;color:#f2f7ff;overflow-wrap:anywhere}
+#atlasRoute{min-height:2.7em;font-size:.9em}
+#card .atlas-note{font-size:.74em;color:#adc0d4;margin:.7em 0}
+#atlasRoot button:focus-visible,#atlasTarget:focus-visible,#atlasTime:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media(max-width:560px){#atlasFacts{grid-template-columns:repeat(2,minmax(0,1fr))}#atlasChart{height:245px}.atlas-eyes .atlas-live{display:none}#atlasTime{min-width:66px}#atlasLink{margin-top:.3em}}
+
 #companionSetup{margin-top:1em;max-width:28em;border-left:2px solid #83ffde70;padding:.35em .6em;color:var(--muted);font-size:.77em;line-height:1.35;background:#040e2290;border-radius:4px}
 #companionSetup label{display:flex;align-items:center;gap:.5em;font-weight:700;color:var(--mint);cursor:pointer}
 #companionSetup label span{margin-left:auto;font-size:.8em;color:var(--muted);font-weight:500}
@@ -133,7 +171,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <div id="distance"><span data-icon="map">3 deposits</span><span data-icon="diamond">4 samples to dock</span></div>
 <div id="paint" class="row" hidden></div>
 <div class="row" id="actions"><button id="launch" class="primary">Launch flight <i data-icon="arrow"></i></button><button id="expert" class="ghost" aria-pressed="false">Expert mode</button></div>
-<button id="contract"></button>
+<div id="missionLinks"><button id="contract"></button><button id="atlasLink">Aether atlas ↗</button></div>
 <div id="companionSetup" hidden>
   <label><input id="companionOptIn" type="checkbox" aria-describedby="companionDisclosure"> Live ECHO companion <span>Optional</span></label>
   <div id="companionDisclosure">Automatic AI reactions share fictional flight state with OpenAI for model improvement. Full local voice may download ~95 MB once. No account or wallet data. Choice saved on this device.</div>
