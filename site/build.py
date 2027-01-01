@@ -1,6 +1,7 @@
 """Create a static, public-only site. Run after building Odyssey."""
 from pathlib import Path
 import os
+import subprocess
 from shutil import copyfile
 
 site = Path(__file__).resolve().parent
@@ -10,7 +11,6 @@ out = site / "dist"
 for name in ("index.html", "main.css", "site.js", "nadir.webp", "404.html", "_headers"):
     copyfile(site / name, out / name)
 for src, dest in {
-    "odyssey/NOID-Galaxy-Odyssey.html": "play/index.html",
     "docs/cover.jpg": "cover.jpg",
     "docs/icon.png": "icon.png",
     "odyssey/assets/type.woff2": "space.woff2",
@@ -23,9 +23,12 @@ movie = (root / "docs/odyssey-trailer.mp4").read_bytes()
 for part in range(4):
     (out / f"odyssey-{part}.bin").write_bytes(movie[len(movie)*part//4:len(movie)*(part+1)//4])
 
+# Build the hosted version with a sibling voice bank, keeping the standalone game self-contained.
+subprocess.run(["node","build.js"],cwd=root/"odyssey",env={**os.environ,"NOID_HOSTED_HTML":str(out/"play/index.html")},check=True)
 # Optional device-local neural voice. No large model is bundled or downloaded at launch.
 voice_out=out/"echo-voice"
 voice_out.mkdir(exist_ok=True)
+(voice_out/"bank.js").write_text("globalThis.__ECHO_VOICE_BANK__="+(root/"odyssey/voice-bank.json").read_text().strip()+";\n")
 for src,dest in {
     "odyssey/echo-local-worker.js":"worker.js",
     "odyssey/node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.js":"piper.js",
