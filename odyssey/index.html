@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NOID Galaxy · Odyssey</title>
+<meta name="echo-api" content="disabled">
 <link rel="icon" type="image/png" href="../docs/icon.png">
 <!--license-->
 <style>
@@ -95,6 +96,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 @media(max-height:545px) and (orientation:landscape){#brief{top:53%}#brief p{font-size:12px}footer{display:none}header{height:14%}#signature{bottom:6%}h1{font-size:11.6vh}#task b,#hint{font-size:11px}#distance{margin-bottom:1em}#panel{font-size:10px}#notice{top:17%}#touch{bottom:15%}}
 @media(max-aspect-ratio:1/1){:root{--pad:6vw}body{font-size:14px}header{height:9%}nav{top:100%;height:3em;gap:7vw}nav button{font-size:13px}#signature,#legend{display:none}#brief{top:auto;bottom:10.8%;transform:none;max-width:88%;width:88%}h1{font-size:min(10.8vw,6.9vh);margin:.27em 0}h1 br{display:none}#brief p{font-size:1em;line-height:1.4;margin:.7em 0 1em}#distance{margin-bottom:1.25em}#shade{background:linear-gradient(0deg,#010618f7 14%,#020a19bc 36%,transparent 63%,#020714b5 88%)}footer{bottom:2.6%;padding-top:1.8vh}#paint{margin-bottom:1em}#task{top:9%;width:90%}#hint{bottom:17.6%;font-size:.84em;max-width:70%}#notice{top:19%}#touch{bottom:23%}#hud #panel{font-size:12px;bottom:3.3%}#sim{font-size:12px}#helpList{font-size:12px}#card{width:100%}}
 @media(max-width:380px){#actions{font-size:12px}#legend{display:none}#distance{font-size:.81em}}
+#launchEcho{position:absolute;z-index:4;top:14%;left:50%;transform:translateX(-50%);max-width:82%;width:max-content;text-align:center;color:var(--mint);background:#090d21df;border:1px solid #83ffde60;border-radius:8px;padding:.6em 1em;pointer-events:none}
 #skip{position:absolute;z-index:4;right:4%;bottom:6%;padding:12px 20px;border-radius:10px}
 @media(max-width:550px){body.flying .brand span{display:none}body.flying header .row{gap:4px}body.flying header .round{font-size:10px}}
 #contract{color:var(--mint);font-weight:600;margin-top:1em;letter-spacing:.02em;border-bottom:1px solid #71ffdf65;padding:.4em 0}
@@ -118,7 +120,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <button id="contract"></button></main>
 <div id="signature"><small id="sig">Vesper &nbsp; / &nbsp; MK II</small><b id="finish">Aurora</b></div>
 <footer><div class="row" id="legend"><div><kbd>W S</kbd> Throttle</div><div><kbd>A D</kbd> Steer</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Brake</div></div><div id="sim" data-icon="shield">Flight simulation · No real mining</div></footer>
-<button id="skip" hidden class="ghost">Skip launch</button>
+<div id="launchEcho" role="status" hidden></div><button id="skip" hidden class="ghost">Skip launch</button>
 <section id="hud" hidden>
 <div id="task"><small id="stage"></small><b id="goal"></b></div><div id="notice" role="status" aria-live="polite" hidden></div>
 <div id="panel"><small id="status"></small><div id="life"></div><div><strong id="speed">0</strong> <small id="unit">m/s</small></div><div id="fuel"><div></div></div><small id="energy">BOOST</small></div>

@@ -1,8 +1,8 @@
 // A single-channel, event-driven ECHO radio. No remote synthesis or API.
 export const priorities = {
-  launch: 2, orbit: 2, reversal: 5, returning: 3, resume: 2,
+  ignition: 2, launch: 3, chase: 3, orbit: 2, reversal: 5, returning: 3, resume: 2,
   collision: 4, pull: 3, dock: 3, hit: 4, repaired: 2, relay: 2,
-  success: 6, failure: 6, lowTime: 3, reroute: 2, test: 6,
+  success: 6, cometSuccess: 6, failure: 6, lowTime: 3, reroute: 2, test: 6, sample: 2, signal: 3, heat: 4, briefing: 2, ai: 2,
 };
 export function spokenText(caption) {
   return caption.replace(/^ECHO · /, "").replace(/75 m\b/g, "75 metres")
@@ -13,8 +13,8 @@ export function localEnglishVoice(voices) {
   return english.find(v => v.default) || english.find(v => /^en-GB$/i.test(v.lang)) || english[0];
 }
 export class VoiceRadio {
-  constructor({ synth, Utterance, player, now = () => performance.now() / 1000, bank = {} }) {
-    Object.assign(this, { synth, Utterance, player, now, bank });
+  constructor({ synth, Utterance, player, now = () => performance.now() / 1000, bank = {}, preferBank = true }) {
+    Object.assign(this, { synth, Utterance, player, now, bank, preferBank });
     this.enabled = true;
     this.active = null;
     this.last = new Map();
@@ -53,6 +53,7 @@ export class VoiceRadio {
         Promise.resolve(this.player.play()).catch(done);
       } catch { done(); }
     };
+    if (this.preferBank && this.bank[text]) { fallback(); return true; }
     try {
       const voice = this.synth && this.Utterance && localEnglishVoice(this.synth.getVoices());
       if (!voice) { fallback(); return true; }

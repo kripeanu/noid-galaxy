@@ -1,5 +1,6 @@
 """Create a static, public-only site. Run after building Odyssey."""
 from pathlib import Path
+import os
 from shutil import copyfile
 
 site = Path(__file__).resolve().parent
@@ -36,4 +37,6 @@ window.addEventListener('error',function(event){
   }
 });
 </script>"""
+if os.environ.get("ECHO_API_ENABLED") == "1":
+    html = html.replace('<meta name="echo-api" content="disabled">','<meta name="echo-api" content="enabled">',1)
 play.write_text(html.replace(marker, fallback + marker, 1), encoding="utf-8")

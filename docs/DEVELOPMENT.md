@@ -1,5 +1,9 @@
 # Development log
 
+## 1 January 2027 · ECHO personality and optional AI briefing preparation
+
+Built on the published Emerald Wake commit, preserving cinematic departure, three deposits and the comet mission. Replaced the generic system voice preference with a single, original, filtered robotic radio voice (56 spoken variants); added playful commentary for ignition, recovered samples, thermal lockout and the comet signals. Pause opens a local mission, Academy and status briefing. The optional OpenAI adapter validates fictional telemetry, uses a secret server-side and reserves a global daily request budget; it is disabled and not deployed pending verified quota and owner setup. No real API requests or costs were incurred.
+
 ## 1 January 2027 · Emerald Wake
 
 Developed with ChatGPT assistance on the Universe Expansion branch, following `5fc3c93`.

@@ -58,9 +58,11 @@ Run `python verify_launch.py` for an offline launch check. It steps the shipped 
 
 ECHO is the ship's flight computer, separate from the Echo relay. Contextual spoken calls and captions respond to launch, changes of course, hazards, hull damage, time remaining, return and mission results. The waveform button toggles voice independently of music and effects; the choice is saved locally. Voice activates on launch or enabling it, stops when paused or the page is hidden, and critical calls preempt lower-priority speech with no stale queue. Repeated hazard calls are rate-limited.
 
-Speech uses an installed local English browser voice when available. If unavailable or synthesis fails, 34 bundled synthetic radio clips cover the original event variants, including destinations and hull levels. The fallback has no API, network load, or account requirement; captions remain if audio is unavailable. Device voices vary. This is event-driven game logic, not generative AI conversation. No live mining is involved.
+The same 56 original synthetic radio lines are preferred on every device. These use a restrained metallic modulation, radio equalization and short delay, with playful contextual lines at ignition, mineral recovery, overheating and comet signals. The bundle has no API, network load or account requirement; captions remain if audio is unavailable. Unknown lines can use local installed English speech, never a remote voice. No live mining is involved.
 
-`node build-voice-bank.mjs` regenerates the original fallback clips with FFmpeg/libflite. `python verify_voice.py` checks embedded audio playback with native synthesis disabled, mute persistence, pause cancellation, captions, and mobile header fit in Chromium. It does not judge subjective voice quality or certify native speech on every device. New destination names may use captions only when device speech is unavailable.
+Pause → ECHO briefing provides local mission instructions, Academy explanations and current ship status. The optional server-side OpenAI adapter is in [echo-api](../echo-api/README.md). It is not deployed or enabled. The public game does not send telemetry or generate API requests. On activation, players explicitly opt into fictional telemetry-only requests; quota and billing must be checked first.
+
+`node build-voice-bank.mjs` regenerates the radio clips with FFmpeg/libflite. `python verify_voice.py` checks embedded playback, mute persistence, pause cancellation, offline Academy briefing, captions and mobile header fit in Chromium. Subjective voice quality and game sound balance on real hardware are not certified.
 
 ## Implementation
 

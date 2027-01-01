@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { VoiceRadio, localEnglishVoice, spokenText } from "./voice-radio.js";
-import { flightRadio } from "./flight-radio.js";
+import { flightRadio, radioCases } from "./flight-radio.js";
 import fs from "node:fs";
 const bank = JSON.parse(fs.readFileSync(new URL("voice-bank.json", import.meta.url),"utf8"));
 const local = {lang:"en-GB",localService:true};
 const remote = {lang:"en-US",localService:false,default:true};
-function rig(voices=[local,remote]) {
+function rig(voices=[local,remote],preferBank=false) {
   let t=0;
   const played=[], clips=[];
   const synth={getVoices:()=>voices,speak:u=>played.push(u),cancel(){}};
   const player={pause(){},play(){clips.push(this.src);return Promise.resolve();}};
-  const radio=new VoiceRadio({synth,Utterance: class {constructor(text){this.text=text;}},player,now:()=>t,bank});
+  const radio=new VoiceRadio({synth,Utterance: class {constructor(text){this.text=text;}},player,now:()=>t,bank,preferBank});
   return {radio,played,clips,player,tick:n=>t+=n};
 }
 test("voice chooses device English rather than a remote default",()=>{
@@ -60,12 +60,17 @@ test("missing device voice uses embedded audio, and failed speech falls back",()
   assert.equal(b.clips.length,1);
 });
 test("all reachable caption variants have offline fallback clips",()=>{
-  const cases=["orbit","reversal","returning","resume","collision","dock","repaired","relay","success","lowTime","test"].map(e=>[e,{}]);
-  for(const destination of ["Haven","Amethyst","Caldera","Echo"]) cases.push(["launch",{destination}],["reroute",{destination}]);
-  for (const touch of [false,true]) cases.push(["pull",{touch}]);
-  for (const reason of ["Rock strike","Core impact"])
-    for(let hull=0;hull<=4;hull++) cases.push(["hit",{reason,hull}]);
-  for (const reason of ["Hull breached","Flight time expired","Lost beyond the horizon"]) cases.push(["failure",{reason}]);
+  const cases=radioCases;
   assert.equal(cases.length,Object.keys(bank).length);
   for (const [event,context] of cases) assert.ok(bank[spokenText(flightRadio(event,context))]?.length>1000,event);
+});
+
+test("recognizable bundled radio voice takes precedence over generic device speech",()=>{
+  const {radio,played,clips}=rig([local],true);
+  radio.arm();
+  radio.say("ignition",flightRadio("ignition"));
+  assert.equal(played.length,0);
+  assert.equal(clips.length,1);
+  radio.say("launch",flightRadio("launch",{destination:"Frostline"}));
+  assert.equal(clips.length,2);
 });

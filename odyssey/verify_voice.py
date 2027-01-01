@@ -38,6 +38,11 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('#echoAudio').currentTime > 0.12", timeout=12000)
         page.click("#pause")
         assert page.evaluate("document.querySelector('#echoAudio').paused")
+        page.get_by_role("button",name="ECHO briefing",exact=True).click()
+        page.get_by_role("button",name="Academy",exact=True).click()
+        page.wait_for_function("document.querySelector('#echoBrief').textContent.includes('Proof of work')")
+        assert "not connected" in page.text_content("#echoPrivacy")
+        assert not page.get_by_role("button",name="AI briefing (opt in)").count()
         assert not errors, errors
         page.close()
         for width in (320, 390):

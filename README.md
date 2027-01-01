@@ -16,7 +16,7 @@ A beacon in the tail of a passing comet is broadcasting your own ship ID. Open [
 
 [Download Odyssey for offline play](odyssey/NOID-Galaxy-Odyssey.html?raw=true) · [Watch the 59-second trailer](docs/odyssey-trailer.mp4?raw=true) · [Source and controls](odyssey/)
 
-**January 1, 2027:** ECHO is now a contextual onboard voice and caption system in Odyssey (the online 3D route and standalone download). No AI account or API is required. Spoken calls prefer an English voice installed on the player's device and include 34 bundled offline fallback recordings. The older 2D Classic fallback is separate. [Development log](docs/DEVELOPMENT.md).
+**January 1, 2027:** ECHO is now a contextual onboard voice and caption system in Odyssey (the online 3D route and standalone download). No AI account or API is required. Spoken calls use ECHO's distinctive bundled robotic voice (56 event variants), including the cinematic launch, mineral cutting and comet signals. The pause menu has a local ECHO briefing for mission, Academy and ship status. An optional, server-side AI briefing adapter is prepared but not connected; no API calls are made in the public build. The older 2D Classic fallback is separate. [Development log](docs/DEVELOPMENT.md).
 
 ## What existed before the hackathon
 

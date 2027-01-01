@@ -27,6 +27,7 @@ import {
 import { colors } from "./ship.js";
 import { cutter, fields, cut } from "./prospect.js";
 import { flightRadio } from "./flight-radio.js";
+import { snapshot, requestBriefing } from "./echo-briefing.js";
 import { VoiceRadio } from "./voice-radio.js";
 import voiceBank from "./voice-bank.json";
 import {
@@ -309,7 +310,8 @@ function clearBay(){
   clearInput();
   $("skip").hidden=true;
   $("hud").hidden=false;
-  if(S.pursuit)note("Emerald Wake   /   Intercept the first signal",4);
+  $("launchEcho").hidden=true;
+  if(S.pursuit)radio("chase",{},4);
   else radio("launch",{destination:sites[S.target].name},4);
 }
 $("skip").onclick=clearBay;
@@ -501,6 +503,7 @@ function setUI() {
 function menu(m = "deck") {
   echoVoice.reset();
   launchTime=0;
+  $("launchEcho").hidden=true;
   S = null;
   track(0,0,signal.p);
   navId = 1;
@@ -572,6 +575,9 @@ function launch() {
   pov=0;
   $("skip").hidden=false;
   $("hud").hidden=true;
+  $("launchEcho").textContent=flightRadio("ignition");
+  $("launchEcho").hidden=false;
+  radio("ignition",{},5);
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)clearBay();
 }
 function targetSite() {
@@ -650,7 +656,7 @@ function miningStep(s,dt){
   const held=pov===2 ? false : s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : keys.KeyX;
   const result=cut(tool,held && aim?.node,f,dt,hard);
   if(result==="trip"){
-    note("Thermal lockout · Current cut lost",2);
+    radio("heat",{},3);
     chime(300,.4,.06,60);
   }
   if(result==="break"){
@@ -660,6 +666,7 @@ function miningStep(s,dt){
     chime(460,.33,.05,1180);
     note("+"+item.units+" "+item.name+" · "+tool.cargo.length+"/4 loaded",1.35);
     s.ore=tool.cargo.length/4;
+    if(s.ore<1) radio("sample",{count:tool.cargo.length});
     s.focus=null;
     if(s.ore===1){
       s.target=0;
@@ -758,9 +765,9 @@ function step(dt) {
         s.target=0;
         s.guide=true;
         lastPilot=-10;
-        note("Transmission complete   ·   Deliver the recording to Haven",5);
+        radio("signal",{count:s.fragments},5);
       }else{
-        note(s.fragments===1?"Signal 01   /   A ship ID from Haven…":"Signal 02   /   Timestamp: tomorrow, 04:17 UTC",4);
+        radio("signal",{count:s.fragments},4);
       }
     }
   } else if(!s.pursuit) miningStep(s,dt);
@@ -1305,6 +1312,34 @@ function dialog(id, section, title, html, actions) {
     $("options").appendChild(b);
   });
 }
+function echoBriefing() {
+  if(!S) return;
+  const online = location.protocol==="https:" && location.hostname==="noidgalaxy.app" && document.querySelector('meta[name="echo-api"]')?.content==="enabled";
+  const ship=S;
+  dialog("echo","ECHO · Flight computer","Flight briefing",
+    '<p>Select the current mission, Academy or ship status. Local briefings never leave this device.</p><div class="row" id="echoTopics"></div><p id="echoBrief" role="status">Select a briefing.</p><p id="echoPrivacy"></p>',
+    [["Back to flight",closeModal]]);
+  const topics=$("echoTopics");
+  const text=$("echoBrief");
+  $("echoPrivacy").textContent=online ? "Optional AI uses OpenAI and shares fictional flight telemetry for model improvement. No personal text, account or wallet data is sent. Choose AI briefing only to opt in." : "Live AI channel is not connected. Local briefing is available.";
+  let topic="mission";
+  const run=async enabled=>{
+    const data=snapshot(ship,chartSites[ship.target].name,topic);
+    text.textContent=enabled?"ECHO · Establishing link…":"ECHO · Reading flight data…";
+    const result=await requestBriefing(data,{enabled});
+    if(modal!=="echo"||S!==ship||!text.isConnected)return;
+    text.textContent=result.text+" ["+result.source+"]";
+    if(!document.hidden)echoVoice.say(result.source==="AI"?"ai":"briefing",result.source==="AI"?result.text:flightRadio("briefing"));
+  };
+  for(const [id,label] of [["mission","Mission"],["academy","Academy"],["status","Ship status"]]){
+    const b=document.createElement("button");b.textContent=label;b.className="ghost";
+    b.onclick=()=>{topic=id;run(false);};topics.append(b);
+  }
+  if(online){
+    const b=document.createElement("button");b.className="ghost";b.textContent="AI briefing (opt in)";
+    b.onclick=async()=>{b.disabled=true;try{await run(true);}finally{b.disabled=false;}};topics.append(b);
+  }
+}
 function pause() {
   if (modal === "end") return;
   if (modal) return closeModal();
@@ -1322,6 +1357,7 @@ function pause() {
       " left</p>",
     [
       ["Resume", closeModal],
+      ["ECHO briefing", echoBriefing],
       ["New flight", launch],
       ["Flight deck", () => menu()],
     ],
@@ -1369,7 +1405,7 @@ function finish(ok, reason) {
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
-  const endEvent = ok ? "success" : "failure";
+  const endEvent = ok ? (S.pursuit ? "cometSuccess" : "success") : "failure";
   const endCaption = flightRadio(endEvent, {reason});
   text += '<p class="echo-end"></p>';
   dialog("end", ok ? "Cargo delivered" : "Mission failed", reason, text, [
