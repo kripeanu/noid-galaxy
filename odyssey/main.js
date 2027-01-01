@@ -1,8 +1,11 @@
 import {mountAetherAtlas} from "./aether-atlas.js";
+import {readPilot,savePilot,sanitizePilot,resolveInput,approachAxis,inertialVelocity,standardPad,padNeutral,neutralPad} from "./flight-control.js";
+import {havenSky} from "./haven-orbit.js";
 import {launchState,fade,duration,cometId,track,signal,recover} from "./expedition.js";
 import {bayGear,driveSound} from "./ignition.js";
 import {createComet,aurora} from "./wake.js";
-import {havenPrime,canopy} from "./haven-prime.js";
+import {havenPrime} from "./haven-prime.js";
+import {createCockpit} from "./cockpit.js";
 import * as T from "three";
 import {
   V,
@@ -78,6 +81,7 @@ const sky = space(scene),
   deck = group(scene),
   world = group(scene),
   pod = group(scene);
+const orbitView=havenSky(scene);
 const hole = singularity(deck, 42),
   flow = dustCloud(deck, 3000, 155);
 flow.rotation.set(0.15, 0, 0.24, "ZXY");
@@ -88,7 +92,7 @@ const streams = dustCloud(world, 5700, 745);
 streams.position.copy(rift);
 streams.rotation.set(0.14, 0, 0.26, "ZXY");
 scene.add(camera);
-const cockpit=canopy(camera);
+const cockpit=createCockpit(camera);
 const dock = havenPrime(world),
   relay = haven(world, 38, 0xffaa58),
   echo = haven(world, 36, 0x54aaff);
@@ -152,6 +156,20 @@ glint.position.set(0, 1.7, 5);
 pod.add(glint);
 const keys = {},
   joystick = { x: 0, y: 0, down: false };
+let pilotPrefs;
+try{pilotPrefs=readPilot(localStorage);}catch{pilotPrefs=sanitizePilot();}
+let padInput=neutralPad(),padArmed=false,previousPad=neutralPad();
+function samplePad(){
+  let g;try{g=Array.from(navigator.getGamepads?.()||[]).find(x=>x?.connected&&x.mapping==="standard");}catch{}
+  const p=standardPad(g);
+  if(!g||!S||modal||launchTime){padArmed=false;padInput=previousPad=neutralPad();return;}
+  if(!padArmed){if(!padNeutral(p)){padInput=neutralPad();return;}padArmed=true;}
+  padInput=p;
+  if(p.pause&&!previousPad.pause){pause();padInput=neutralPad();}
+  else if(p.align&&!previousPad.align)aim();
+  else if(p.camera&&!previousPad.camera)changeCamera();
+  previousPad=p;
+}
 let width,
   height,
   portrait,
@@ -324,7 +342,7 @@ $("pov").onclick=changeCamera;
 function establish(){
   const a=stationTime*.12;
   const distance=portrait?335:344+Math.cos(a)*46;
-  camera.position.set(Math.sin(a)*135,58+32*Math.cos(a),145-distance);
+  camera.position.set(Math.sin(a)*135,128+28*Math.cos(a),145-distance);
   camera.fov=portrait?65:49;
   camera.lookAt(portrait?0:distance*camera.aspect*.163,portrait?-73:8,145);
   camera.updateProjectionMatrix();
@@ -348,7 +366,7 @@ function takeOff(){
     z+Math.cos(angle)*radius);
   camera.lookAt(0,y+2*forward,z-forward*56);
   camera.fov=(portrait?68:57)-8*(1-chase)+7*fade(5.6,9,t)*(1-fade(9,11,t));
-  const impulse=shake;
+  const impulse=pilotPrefs.reducedMotion?0:shake;
   camera.rotateX(.0038*impulse*(Math.sin(53*t)+.48*Math.sin(87*t)));
   camera.rotateY(.0026*impulse*Math.sin(71*t+.7));
   camera.rotateZ(.004*impulse*Math.sin(37*t));
@@ -381,19 +399,26 @@ function render(dt) {
 
   deck.visible = mode==="bay";
   world.visible = !deck.visible;
+  // Keep the astronomical home view free of the legacy training hazard.
+  giant.visible=streams.visible=mode==="flight";
+  for(const {rock,ring} of Object.values(deposits)){rock.visible=mode==="flight";if(ring)ring.visible=mode==="flight";}
+  relay.base.visible=echo.base.visible=mode==="flight";
   cockpit.visible=false;
+  document.body.classList.toggle("cockpit-view",mode==="flight"&&!launchTime&&pov===1);
   pod.visible=true;
   if (mode==="deck") establish();
   else if (menu) menuView(dt);
   else if(launchTime) takeOff();
   else renderFlight(dt);
   ribbons(S && !launchTime && stores.Emerald && S.v.length()>44 ? S : null,pod);
-  sky(camera, time);
+  const orbit=orbitView.tick(camera,stationTime,origin);
+  sky(camera,time,orbit);
   renderer.render(scene, camera);
 }
 function frame(ts) {
   const dt = Math.min(0.08, (ts - (frame.last ?? ts)) / 1000);
   frame.last = ts;
+  samplePad();
   if (!modal) {
     time += dt;
     if(S && mode==="flight"){
@@ -498,6 +523,7 @@ function clearInput() {
   for (const k in keys) delete keys[k];
   joystick.down = false;
   joystick.x = joystick.y = 0;
+  padInput=previousPad=neutralPad();padArmed=false;
   document
     .querySelectorAll("#touch button")
     .forEach((b) => b.classList.remove("down"));
@@ -528,7 +554,7 @@ function setUI() {
     : "Haven <br><em>Prime</em>";
   $("story").textContent = bay
     ? "Haven stores · "+inventory()
-    : "Choose a deposit on the map. Cut four crystals with your laser, then bring them back to Haven. Watch the heat.";
+    : "Haven Prime · 450 km above Haven. Choose a local expedition in the atlas, sample crystals, then return to the station.";
   $("launch").innerHTML =
     (bay ? "Flight deck" : "Launch flight") + " " + svg("arrow");
   $("eyebrow").textContent = bay
@@ -583,7 +609,8 @@ function launch() {
     yaw: 0,
     pitch: 0,
     bank: 0,
-    throttle: 84,
+    throttle: pilotPrefs.mode==="inertial"?0:84,
+    yawInput:0,pitchInput:0,
     fuel: 1,
     hp: hard ? 3 : 5,
     hullMax:hard?3:5,echoHistory:[],
@@ -592,7 +619,7 @@ function launch() {
     limit: hard ? 230 : 330,
     ore: 0,
     tool:cutter(), focus:null, samples:[], options:[],
-    guide: true,
+    guide: pilotPrefs.mode!=="inertial",
     target: navId,
     visited: [false, false, false, false],
     near: null,
@@ -631,6 +658,7 @@ function targetSite() {
 }
 function aim() {
   if (S) {
+    if(pilotPrefs.mode==="inertial"){note("Inertial flight · enable assisted profile in Flight settings",2);return;}
     S.guide = !S.guide;
     note(
       S.guide
@@ -699,7 +727,7 @@ function miningStep(s,dt){
     }
   }
   const aim=s.focus;
-  const held=pov===2 ? false : s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : keys.KeyX;
+  const held=pov===2 ? false : s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : (keys.KeyX||padInput.cut);
   const result=cut(tool,held && aim?.node,f,dt,hard);
   if(result==="trip"){
     radio("heat",{},3);
@@ -740,46 +768,48 @@ function step(dt) {
     dist = to.length();
   const yawTarget = Math.atan2(to.x, -to.z),
     pitchTarget = Math.atan2(to.y, Math.hypot(to.x, to.z));
-  let steer =
-    Number(!!(keys.KeyD || keys.ArrowRight)) -
-    Number(!!(keys.KeyA || keys.ArrowLeft)) +
-    joystick.x;
-  let tilt = Number(!!keys.ArrowUp) - Number(!!keys.ArrowDown) - joystick.y;
-  if (steer || tilt) lastPilot = s.age;
-  if (s.guide && s.age - lastPilot > 0.52) {
-    steer = clamp(1.47 * wrap(yawTarget - s.yaw), -0.91, 0.91);
-    tilt = clamp((pitchTarget - s.pitch) * 1.92, -0.91, 0.91);
+  const input=resolveInput(keys,joystick,padInput,pilotPrefs);
+  const inertial=pilotPrefs.mode==="inertial";
+  if(inertial)s.guide=false;
+  let steer=input.yaw,tilt=input.pitch;
+  if(input.steering){
+    lastPilot=s.age;
+    if(s.guide){s.guide=false;note("Manual heading · press F / Align for guidance",1.6);}
   }
-  s.yaw += clamp(steer, -1, 1) * dt * 1.2;
-  s.pitch = clamp(s.pitch + tilt * dt * 0.91, -1.24, 1.24);
-  s.bank += (-steer * 0.55 - s.bank) * (1 - Math.exp(-dt * 4));
-  dir.set(
-    Math.sin(s.yaw) * Math.cos(s.pitch),
-    Math.sin(s.pitch),
-    -Math.cos(s.yaw) * Math.cos(s.pitch),
-  );
-  lateral.set(Math.cos(s.yaw), 0, Math.sin(s.yaw));
-  s.throttle = clamp(
-    s.throttle + dt * 64 * (Number(!!keys.KeyW) - Number(!!keys.KeyS)),
-    0,
-    119,
-  );
-  const brake = !!keys.Space;
-  s.boost = !!(keys.ShiftLeft || keys.ShiftRight) && s.fuel > 0.005 && !brake;
-  s.fuel = clamp(
-    s.fuel +
-      dt * (s.boost ? -0.16 : keys.ShiftLeft || keys.ShiftRight ? 0 : 0.064),
-  );
-  const safe = s.guide && dist < 460;
-  let speed = brake ? 0 : s.boost ? 191 : s.throttle * (s.ore >= 1 ? 0.94 : 1);
-  if (safe && !s.boost)
-    speed = Math.min(speed, s.target===cometId ? clamp((dist-89)*.69,0,110) : fields[s.target] ? clamp((dist - 258)*.62,0,116) : clamp((dist - 40) * .58, 22,116));
-  const strafe = Number(!!keys.KeyE) - Number(!!keys.KeyQ);
-  vec
-    .copy(dir)
-    .multiplyScalar(speed)
-    .addScaledVector(lateral, 55 * strafe);
-  s.v.lerp(vec, 1 - Math.exp(-dt * (brake ? 5.5 : s.ore === 1 ? 1.42 : 1.92)));
+  if(s.guide&&!inertial){
+    // Guide damping remains deterministic for the existing training routes.
+    steer=clamp(1.47*wrap(yawTarget-s.yaw),-.91,.91);
+    tilt=clamp((pitchTarget-s.pitch)*1.92,-.91,.91);
+    s.yawInput=steer;s.pitchInput=tilt;
+  }else{
+    s.yawInput=approachAxis(s.yawInput??0,steer,dt);
+    s.pitchInput=approachAxis(s.pitchInput??0,tilt,dt);
+    steer=s.yawInput;tilt=s.pitchInput;
+  }
+  s.yaw+=clamp(steer,-1,1)*dt*1.2;
+  s.pitch=clamp(s.pitch+clamp(tilt,-1,1)*dt*.91,-1.24,1.24);
+  if(input.roll)s.roll=wrap(s.roll+input.roll*dt*1.15);
+  else if(!inertial)s.roll=approachAxis(s.roll,0,dt,3);
+  s.bank=wrap(s.bank+wrap(s.roll-steer*.55-s.bank)*(1-Math.exp(-dt*4)));
+  dir.set(Math.sin(s.yaw)*Math.cos(s.pitch),Math.sin(s.pitch),-Math.cos(s.yaw)*Math.cos(s.pitch));
+  lateral.set(Math.cos(s.yaw),0,Math.sin(s.yaw));
+  up.crossVectors(lateral,dir);
+  if(s.roll){lateral.applyAxisAngle(dir,s.roll);up.applyAxisAngle(dir,s.roll);}
+  s.throttle=clamp(s.throttle+dt*64*input.throttle,0,119);
+  const brake=input.brake;
+  s.boost=input.boost&&s.fuel>.005;
+  s.fuel=clamp(s.fuel+dt*(s.boost?-.16:input.boost?0:.064));
+  if(inertial){
+    const v=inertialVelocity(s.v.toArray(),{forward:dir.toArray(),right:lateral.toArray(),up:up.toArray()},input,s.throttle,dt,s.boost);
+    s.v.set(...v);
+  }else{
+    const safe=s.guide&&dist<460;
+    let speed=brake?0:s.boost?191:s.throttle*(s.ore>=1?.94:1);
+    if(safe&&!s.boost)
+      speed=Math.min(speed,s.target===cometId?clamp((dist-89)*.69,0,110):fields[s.target]?clamp((dist-258)*.62,0,116):clamp((dist-40)*.58,22,116));
+    vec.copy(dir).multiplyScalar(speed).addScaledVector(lateral,brake?0:55*input.strafe).addScaledVector(up,brake?0:35*input.lift);
+    s.v.lerp(vec,1-Math.exp(-dt*(brake?5.5:s.ore===1?1.42:1.92)));
+  }
   pull(s.p, s.v, dt, hard ? 4.35 : 3.55);
   s.p.addScaledVector(s.v, dt);
   if (s.p.distanceTo(rift) < 153)
@@ -804,7 +834,7 @@ function step(dt) {
   }
   if(s.pursuit && s.fragments<3){
     const facing=dir.dot(tmp.subVectors(signal.p,s.p).normalize());
-    if(recover(s,dt,dist,facing,pov!==2 && keys.KeyX)){
+    if(recover(s,dt,dist,facing,pov!==2 && (keys.KeyX||padInput.cut))){
       burst(signal.p,0x8affef,48);
       chime(240,.62,.1,1400);
       if(s.fragments===3){
@@ -1002,7 +1032,7 @@ const radarXY = new V();
 function radar() {
   const r = clamp(width * 0.051, 44, 90),
     x = width - r - 24,
-    y = height - r - 58;
+    y = pov===1?height*.20+r:height-r-58;
   c.save();
   c.translate(x, y);
   circle(0, 0, r, "#030c1fc4");
@@ -1144,9 +1174,9 @@ function hud() {
       ? "Drag to steer   ·   Release for guidance"
       : "A / D turn   ·   ↑ ↓ pitch   ·   Q / E strafe   ·   F guidance";
     if (!s.guide)
-      hint = touch
-        ? "Manual flight   ·   Tap Align to guide"
-        : "Manual flight   ·   F to realign";
+      hint = pilotPrefs.mode==="inertial"?(touch?"Inertial flight · Brake to stop":"Inertial · W/S thrust · B reverse · Space brake") : touch
+        ? "Manual heading   ·   Tap Align to guide"
+        : "Manual heading   ·   F to realign";
     else if (s.age > 10)
       hint = touch
         ? "Drag to steer   ·   Tap Sector map"
@@ -1297,11 +1327,12 @@ function renderFlight(dt) {
       cockpit.scale.x*=cockpit.scale.y;
       camera.position.copy(s.p).addScaledVector(up,1.2);
       camera.lookAt(tmp.copy(camera.position).add(dir));
-      camera.rotateZ(s.bank*.56);
+      camera.rotateZ(s.roll+wrap(s.bank-s.roll)*(pilotPrefs.reducedMotion?.15:.65));
+      cockpit.userData.tick(s,chartSites[s.target].name,s.p.distanceTo(chartSites[s.target].p));
     }else if(pov===2){
       camera.position.copy(s.p).addScaledVector(lateral,portrait?29:19).addScaledVector(up,4).addScaledVector(dir,-7);
       camera.lookAt(tmp.copy(s.p).addScaledVector(dir,portrait?2:5));
-    }else camera.rotateZ(s.bank * 0.12);
+    }else camera.rotateZ(s.bank*(pilotPrefs.reducedMotion?0:.12));
     dust.visible=true;
     pod.rotation.set(s.pitch, -s.yaw, s.bank, "YXZ");
     dust.position.copy(s.p);
@@ -1426,6 +1457,7 @@ function pause() {
     [
       ["Resume", closeModal],
       ["ECHO briefing", echoBriefing],
+      ["Flight settings",flightSettings],
       ["New flight", launch],
       ["Flight deck", () => menu()],
     ],
@@ -1433,10 +1465,30 @@ function pause() {
 }
 function help() {
   const content =
-    '<div id="helpList"><b>Camera</b><span>C cycles chase, cockpit and side. Use chase or cockpit to cut. Space skips departure.</span><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Emerald Wake</b><span>Face each beacon in chase or cockpit view. Hold X or Scan for 2.4 s at 25–174 m and under 52 m/s. Bring all three recordings home.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
+    '<div id="helpList"><b>Camera</b><span>C cycles chase, cockpit and side. Use chase or cockpit to cut. Space skips departure.</span><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Manual steering takes over; press F or Align to resume guidance. T / G lift, Z / V roll.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Emerald Wake</b><span>Face each beacon in chase or cockpit view. Hold X or Scan for 2.4 s at 25–174 m and under 52 m/s. Bring all three recordings home.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
   dialog("help", "Pilot handbook", "Flight controls", content, [
-    ["Got it", closeModal],
+    ["Got it", closeModal],["Flight settings",flightSettings],
   ]);
+}
+function flightSettings(){
+  dialog("pilot","VESPER / FLIGHT CONFIGURATION","Flight settings",
+    '<div class="pilot-settings"><label>Flight profile<select id="pilotMode"><option value="assisted">Assisted · speed stabilization</option><option value="inertial">Inertial · independent heading and drift</option></select></label><p id="pilotHelp"></p><label>Steering sensitivity <output id="pilotSensValue"></output><input id="pilotSensitivity" type="range" min="0.6" max="1.6" step="0.1"></label><label class="pilot-check"><input type="checkbox" id="pilotInvert"> Invert mouse / touch / gamepad pitch</label><label class="pilot-check"><input type="checkbox" id="pilotMotion"> Reduce camera roll and launch shake</label><p>Gamepad: left stick steer, right stick slide/lift, shoulders throttle, right trigger boost, left trigger brake, A scan/cut, X align, Y camera, D-pad roll. Keyboard: T/G lift, Z/V roll, B reverse thrust (inertial).</p></div>',
+    [["Done",closeModal]]);
+  function sync(){
+    $("pilotMode").value=pilotPrefs.mode;$("pilotSensitivity").value=String(pilotPrefs.sensitivity);
+    $("pilotSensValue").textContent=pilotPrefs.sensitivity.toFixed(1)+"×";
+    $("pilotInvert").checked=pilotPrefs.invertPitch;$("pilotMotion").checked=pilotPrefs.reducedMotion;
+    $("pilotHelp").textContent=pilotPrefs.mode==="assisted"?"Guidance and counter-thrust stabilize speed. Manual steering overrides guidance; F or Align restores it.":"Your nose can face another direction while drifting. W/S adjust thrust; B reverses, Space stops. Game speed is bounded for local expeditions.";
+  }
+  function change(){
+    const old=pilotPrefs.mode;
+    pilotPrefs=sanitizePilot({mode:$("pilotMode").value,sensitivity:Number($("pilotSensitivity").value),invertPitch:$("pilotInvert").checked,reducedMotion:$("pilotMotion").checked});
+    if(S&&old!==pilotPrefs.mode){S.guide=false;S.throttle=pilotPrefs.mode==="inertial"?0:clamp(S.v.length(),0,119);S.yawInput=S.pitchInput=0;}
+    try{savePilot(localStorage,pilotPrefs);}catch{}
+    sync();
+  }
+  for(const id of ["pilotMode","pilotSensitivity","pilotInvert","pilotMotion"])$(id).onchange=change;
+  $("pilotSensitivity").oninput=change;sync();
 }
 function finish(ok, reason) {
   const id = (hard ? "expert" : "standard")+(S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
@@ -1785,7 +1837,7 @@ surface.onpointercancel =
     };
 for (let [id, flight] of [
   ["turbo", "ShiftLeft"],
-  ["brake", "Space"],
+  ["brake", "Space"],["touchMore","KeyW"],["touchLess","KeyS"],["touchLeft","KeyQ"],["touchRight","KeyE"],
 ]) {
   let btn = $(id);
   btn.onpointerdown = (e) => {

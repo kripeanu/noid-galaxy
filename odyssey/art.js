@@ -176,7 +176,7 @@ export function space(scene) {
  vec3 a=texture2D(map,vec2(vUv.x*4.0+.04,clamp(vUv.y*1.72-.33,.04,.96))).rgb;
  vec3 b=texture2D(map,vUv*vec2(6.0,-3.7)+.24).bgr;
  float band=smoothstep(.13,.31,min(vUv.y,1.-vUv.y));
- gl_FragColor=vec4((a*vec3(.80,.78,.92)+b*.095)*band+vec3(.003,.006,.025)+vec3(.018,.015,.052)*(1.-band),1.);
+ gl_FragColor=vec4((a*vec3(.40,.40,.49)+b*.025)*band+vec3(.001,.002,.007)+vec3(.004,.004,.01)*(1.-band),1.);
  }`,
     }),
   );
@@ -184,7 +184,8 @@ export function space(scene) {
   const stars = [],
     tint = [];
   for (let i = 0; i < 6500; i++) {
-    let p = new V().randomDirection().multiplyScalar(10600);
+    const z=R()*2-1,a=R()*tau,rad=Math.sqrt(1-z*z);
+    let p=new V(rad*Math.cos(a),z,rad*Math.sin(a)).multiplyScalar(10600);
     stars.push(...p.toArray());
     let b = 0.18 + R() ** 4 * 0.9;
     tint.push(b * 0.82, b * 0.9, b);
@@ -192,42 +193,27 @@ export function space(scene) {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(stars, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
-  sky.add(
-    new T.Points(
-      geo,
-      new T.PointsMaterial({
-        size: 1.25,
-        sizeAttenuation: false,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.84,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-    ),
-  );
-  scene.add(new T.HemisphereLight(0xb4cbff, 0x756baf, 1.25));
-  for (let [x, y, z, col, int] of [
-    [-5, 3, 1, 0xfff0d4, 2.35],
-    [4, 2, -5, 0x8c85ff, 2.2],
-    [0, -1, -2, 0x5ddaff, 0.56],
-  ]) {
-    let l = new T.DirectionalLight(col, int);
-    l.position.set(x, y, z);
-    scene.add(l);
-  }
-  const gas = planet(sky, 1400, 0, -3850, 1750, -7800),
-    blue = planet(sky, 2240, 1, 3790, -1880, 7640);
-  planet(sky, 470, 2, 7560, 2400, -2520);
-  let sol = group(sky, -6640, 1150, 3710);
-  halo(sol, 0, 0, 0, 5100, 0xff8a38, 0.75);
-  halo(sol, 0, 0, 0, 1820, 0xffc86c, 1.5);
-  mesh(sol, new T.SphereGeometry(130, 24, 16), basic("#fff4dc"));
-  return (cam, t) => {
+  const sparkles=new T.Points(geo,new T.PointsMaterial({
+    size:1.15,sizeAttenuation:false,vertexColors:true,transparent:true,
+    opacity:.82,depthWrite:false,blending:T.AdditiveBlending,
+  }));
+  sparkles.renderOrder=-4;sky.add(sparkles);
+  // Aether is the sole directional star. A restrained cool hemisphere term
+  // stands in for scattered planet/cabin light, not three arbitrary suns.
+  const ambient=new T.HemisphereLight(0xb2c9e1,0x53637b,.70);
+  const key=new T.DirectionalLight(0xffe2b5,2.6),bounce=new T.DirectionalLight(0x86b9e2,.5);
+  scene.add(ambient,key,bounce);
+  bounce.position.set(0,-1,0);
+  return (cam,t,orbital)=>{
     sky.position.copy(cam.position);
-    gas.rotation.y = 0.022 * t;
-    blue.rotation.y = -0.017 * t;
+    if(orbital){
+      key.position.copy(orbital.sun);
+      key.intensity=orbital.eclipse?.10:2.6;
+      ambient.intensity=orbital.eclipse?.54:.72;
+      bounce.intensity=orbital.eclipse?.13:.52;
+    }
   };
+
 }
 function planet(p, r, style, x, y, z) {
   const holder = group(p, x, y, z);

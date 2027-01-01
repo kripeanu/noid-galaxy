@@ -54,3 +54,8 @@ window.runSeededMission = (seed, hardMode = false, route=1, preview=false) => {
   return result;
 };
 window.seekBay=t=>{launchTime=t;frame(t*1000);};
+// Pilot acceptance state is exposed only by the temporary test build.
+window.readPilotTestState = ()=>S&&({guide:S.guide,yaw:S.yaw,pitch:S.pitch,roll:S.roll,v:S.v.toArray(),
+ speed:S.v.length(),throttle:S.throttle,fuel:S.fuel,boost:S.boost,mode:pilotPrefs.mode,
+ modal,pov,sensitivity:pilotPrefs.sensitivity,invert:pilotPrefs.invertPitch,
+ planet:orbitView?true:false,padArmed});

@@ -69,6 +69,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 #notice{position:absolute;top:14.6%;left:50%;transform:translateX(-50%);color:#ffc78c;background:#090d21dd;border:1px solid #ffb17145;border-radius:8px;padding:.55em 1em;width:max-content;max-width:82%;text-align:center}
 #panel{position:absolute;bottom:4.25%;left:3%;display:grid;gap:.53em;min-width:12em}
 #life{display:flex;gap:4px}#life i{height:.48em;width:1.82em;background:var(--mint);transform:skew(-14deg)}
+@media(min-width:760px) and (orientation:landscape){body.cockpit-view #panel{position:absolute;top:15%;bottom:auto;left:2.5%;font-size:.72em;opacity:.85}body.cockpit-view #hint{bottom:1.3%;font-size:.72em}}
 #panel strong{font-size:2.1em;letter-spacing:-.05em;line-height:1}#panel small{font-size:.79em}
 #fuel{height:3px;background:#d5e3ff41}#fuel div{height:100%;background:var(--mint)}
 #hint{position:absolute;bottom:4%;text-align:center;left:50%;transform:translateX(-50%);background:#020817b8;border:1px solid var(--line);padding:.71em 1em;border-radius:10px;max-width:50%;font-size:.89em;line-height:1.45;width:max-content}
@@ -91,6 +92,15 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 #touch{display:none;position:absolute;right:4%;bottom:11%;pointer-events:auto;flex-direction:column;gap:6px}
 #touch button{font-size:13px;touch-action:none}
 #touch button.down{color:var(--mint);border-color:var(--mint)}
+.touch-pair{display:flex;gap:4px}.touch-pair button{padding:0;width:43px;min-height:42px;justify-content:center}
+#touch>.ghost{width:90px;min-height:42px}
+.pilot-settings{display:grid;gap:.8em}.pilot-settings label{display:grid;gap:.4em;color:#cee4ef;font-size:.95em}
+.pilot-settings select{color:#e9f8f2;background:#0d2235;border:1px solid var(--line);border-radius:.5em;padding:.6em;font:inherit}
+.pilot-settings input[type=range],.pilot-settings input[type=checkbox]{accent-color:var(--mint)}
+.pilot-settings .pilot-check{display:flex;align-items:center;gap:.65em}
+.pilot-settings p{margin:.25em 0!important;font-size:.86em!important}
+#pilotSensValue{color:var(--mint);font:600 .9em monospace}
+@media(max-width:380px){.touch-pair button{width:36px;min-height:38px}#touch>.ghost{width:76px;min-height:38px}#touch{right:3%;gap:4px}}
 @media(pointer:coarse){#touch{display:flex}#legend{display:none}}
 @media(max-width:1000px){nav svg{display:none}#brief{max-width:45%}footer .row{gap:1em}#legend div:nth-child(3){display:none}#hint{max-width:44%}#panel{min-width:9em}}
 @media(max-width:750px) and (orientation:landscape){body{font-size:12px}header .row{gap:4px}header .round{font-size:10px}#brief{max-width:48%}#distance{margin-bottom:1em}.primary,.ghost{min-height:3em}#brief p{margin:.8em 0}footer{padding-top:1.6vh}nav button{font-size:11px}#legend div:nth-child(2){display:none}}
@@ -155,7 +165,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 }
 @media(max-width:380px){#companionSetup{font-size:10.5px;margin-top:.6em}}
 #scan{display:none}
-@media(pointer:coarse){#scan{display:block;position:absolute;bottom:32%;right:4%;pointer-events:auto;touch-action:none;background:#94ffde;color:#001e23;padding:.9em;border-radius:30px;font-weight:bold}}
+@media(pointer:coarse){#scan{display:block;position:absolute;bottom:32%;right:calc(4% + 98px);pointer-events:auto;touch-action:none;background:#94ffde;color:#001e23;padding:.9em;border-radius:30px;font-weight:bold}}
 @media(max-height:620px) and (orientation:landscape){#distance{display:none}#contract{margin-top:.3em}#brief p{margin:.5em 0}}
 </style></head><body>
 <canvas id="view"></canvas><div id="shade"></div><canvas id="overlay"></canvas>
@@ -184,7 +194,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <div id="task"><small id="stage"></small><b id="goal"></b></div><div id="notice" role="status" aria-live="polite" hidden></div>
 <div id="panel"><small id="status"></small><div id="life"></div><div><strong id="speed">0</strong> <small id="unit">m/s</small></div><div id="fuel"><div></div></div><small id="energy">BOOST</small></div>
 <div id="hint"></div><div id="cutCommand" hidden></div><button id="mapKey"><kbd>M</kbd> Sector map</button>
-<button id="scan" hidden>Scan</button><div id="touch"><button id="turbo" class="ghost">Boost</button><button id="brake" class="ghost">Brake</button><button id="align" class="ghost">Align</button></div>
+<button id="scan" hidden>Scan</button><div id="touch"><div class="touch-pair"><button id="touchMore" class="ghost" aria-label="Increase throttle">＋</button><button id="touchLess" class="ghost" aria-label="Decrease throttle">−</button></div><div class="touch-pair"><button id="touchLeft" class="ghost" aria-label="Slide left">←</button><button id="touchRight" class="ghost" aria-label="Slide right">→</button></div><button id="turbo" class="ghost">Boost</button><button id="brake" class="ghost">Brake</button><button id="align" class="ghost">Align</button></div>
 </section>
 <div id="modal" hidden><article id="card"><button id="close" class="round" aria-label="Close" data-icon="close"></button><small id="category"></small><h2 id="heading"></h2><div id="content"></div><div class="row" id="options"></div></article></div>
 <div id="curtain"><small id="load">NOID Galaxy &nbsp; / &nbsp; Assembling sector</small><span></span></div>

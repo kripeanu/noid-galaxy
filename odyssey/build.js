@@ -39,6 +39,8 @@ let page = read("index.html")
   );
 for (const [file, type] of Object.entries({
   "deep-space.webp": "image/webp",
+  "haven-surface.webp": "image/webp",
+  "haven-weather.webp": "image/webp",
   "type.woff2": "font/woff2",
   "score.mp3": "audio/mpeg",
 }))

@@ -114,3 +114,9 @@ Before the build period I published [the homepage](https://noid-galaxy.pages.dev
 ### Next experiment
 
 Measure frame times with mining off and during short, opt-in extraction windows. Verify that no new batches are scheduled outside the arc. Preserve the same win condition for every player, regardless of GPU speed.
+
+## 1 January 2027 · Haven orbit and pilot controls
+
+Built the Aether atlas, then a physically motivated Haven orbital backdrop and a diegetic Vesper cockpit. Added original generated surface/weather textures, phase and eclipse geometry, actual instrument state, assisted/inertial profiles, explicit guidance override, and adjustable keyboard/touch/gamepad controls. Retained the existing expedition routes and simulated extraction. The next step is a physically situated authored destination with scientific interaction and return.
+
+Verification: 40 Node logic tests passed; four seeded acceptance routes passed (154.588 s, 135.255 s, 203.122 s and 87.288 s simulated time, 5/5, 5/5, 5/5 and 4/5 respectively). Local Chromium verified pilot switching, braking, guidance, mocked gamepad, launch, offline voice, and actual software WebGL rendering at 1280, 390 and 320 px. Real-device GPU performance and physical controllers remain untested. No live API traffic or real mining was performed for this increment.

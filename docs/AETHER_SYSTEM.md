@@ -59,3 +59,7 @@ Frostline, Ember and Emerald Wake can currently launch their existing local
 expeditions from the atlas. Other worlds are explicitly survey-only until
 their flight routes are implemented. This interface is not yet the full-scale
 rendered space system or time-compressed interplanetary transfer simulation.
+
+### January 1 implementation: Haven orbital vista
+
+The flight and launch now render Haven with a camera-relative ray/sphere intersection, the station site's 450 km altitude, a Kepler-derived direction to Aether, a finite apparent stellar disk, planet phase and eclipse geometry. The fictional globe has deterministic generated terrain, weather and elevation maps. The near-planet apparent diameter is about 139°. The local expedition is still an abstracted training sector; atlas ephemerides do not yet drive interplanetary flight or docking motion.
