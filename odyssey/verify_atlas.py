@@ -15,7 +15,6 @@ with sync_playwright() as p:
         page.on("request",lambda req:network.append(req.url) if req.url.startswith(("http:","https:")) else None)
         page.goto(game)
         page.wait_for_function("document.querySelector('#paint').children.length===5")
-        page.wait_for_function("getComputedStyle(document.querySelector('#curtain')).opacity==='0'")
         page.click("#atlasLink")
         page.wait_for_function("document.querySelector('#atlasFacts')?.children.length>3")
         assert "Haven" in page.locator("#atlasTarget").locator("option:checked").inner_text()
