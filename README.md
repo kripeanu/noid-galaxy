@@ -6,9 +6,9 @@
 
 **Emerald Wake · 1 January 2027**
 
-A beacon in the tail of a passing comet is broadcasting your own ship ID. Open [the standalone game](odyssey/NOID-Galaxy-Odyssey.html?raw=true) and select **New mission / Emerald Wake**. Leave Haven through a working launch bay, intercept three drifting signals and make it home to unlock emerald engine trails. The materials, transmissions and rewards in this preview are simulated.
+A beacon in the tail of a passing comet is broadcasting your own ship ID. Open [the flight deck](https://noidgalaxy.app/play/) and select **New mission / Emerald Wake**. Leave Haven through a working launch bay, intercept three drifting signals and make it home to unlock emerald engine trails. The materials, transmissions and rewards in this preview are simulated.
 
-**Universe Expansion · playable branch preview** — Launch from Haven Prime. Press **C** to cycle chase, cockpit and side cameras. Choose Frostline, Amethyst or Ember. Track individual crystals from the chase camera, manage laser heat and bring four samples home. Virtual materials persist locally after docking. The public site may still run the earlier build.
+**Universe Expansion** — Launch from Haven Prime. Press **C** to cycle chase, cockpit and side cameras. Choose Frostline, Amethyst or Ember. Track individual crystals from the chase camera, manage laser heat and bring four samples home. Virtual materials persist locally after docking.
 
 **Parano1d Global Hackathon · Gaming & NFTs**
 

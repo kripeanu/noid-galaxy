@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NOID Galaxy — Fly. Mine. Discover Parano1d.</title>
-<meta name="description" content="Pilot the Vesper through the Nadir Rift. Dodge asteroids, extract amethyst and race back to Haven in a free browser flight prototype.">
+<meta name="description" content="Launch from Haven Prime. Follow a comet in Emerald Wake or mine crystals across three asteroid fields in this free browser game.">
 <meta name="theme-color" content="#030711">
-<meta property="og:title" content="NOID Galaxy — Odyssey">
-<meta property="og:description" content="Six kilometres out. One ship. Bring the crystals home. Play the early flight prototype in your browser.">
-<meta property="og:image" content="https://noid-galaxy.pages.dev/cover.jpg">
+<meta property="og:title" content="NOID Galaxy — Emerald Wake">
+<meta property="og:description" content="Three lost beacons. One is broadcasting your ship’s ID. Follow the comet and bring the recording home.">
+<meta property="og:image" content="https://noidgalaxy.app/cover.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@NoidGalaxy">
@@ -64,9 +64,9 @@
 </g>
 </svg></h1>
 <p class="claim">Fly. Mine. Discover <strong>Parano1d.</strong></p>
-<p class="intro">Pilot the Vesper through an asteroid belt, mine amethyst crystals and race back to Haven before time runs out.</p>
+<p class="intro">A beacon in a comet’s wake is broadcasting your ship’s ID. Launch from Haven Prime and track it down in Emerald Wake.</p>
 <div class="actions">
-<a class="cta primary" href="/play/"><svg viewBox="0 0 24 24"><path d="M7.4 5.8c-2.8 0-4.1 2.6-4.9 6.1l-1 4.8c-.6 3.4 2.5 4.2 4.2 2.2l2.7-3.2h7.2l2.7 3.2c1.7 2 4.8 1.2 4.2-2.2l-1-4.8c-.8-3.5-2.1-6.1-4.9-6.1Z"/><path d="M6 10.9h4m-2-2v4m7-1.3h.25m2.2-2h.25"/></svg>Play early prototype</a>
+<a class="cta primary" href="/play/"><svg viewBox="0 0 24 24"><path d="M7.4 5.8c-2.8 0-4.1 2.6-4.9 6.1l-1 4.8c-.6 3.4 2.5 4.2 4.2 2.2l2.7-3.2h7.2l2.7 3.2c1.7 2 4.8 1.2 4.2-2.2l-1-4.8c-.8-3.5-2.1-6.1-4.9-6.1Z"/><path d="M6 10.9h4m-2-2v4m7-1.3h.25m2.2-2h.25"/></svg>Play NOID Galaxy</a>
 <button class="cta secondary" data-dialog="trailer"><svg><use href="#play"/></svg>Watch trailer</button>
 </div>
 </main>
@@ -87,17 +87,18 @@
 <dialog id="guide" aria-labelledby="guide-title">
 <form method="dialog"><button aria-label="Close flight guide"><svg><use href="#close"/></svg></button></form>
 <small>Odyssey &nbsp; / &nbsp; Nadir Passage</small><h2 id="guide-title">Flight guide</h2>
-<p>Choose <b>Launch flight</b> for the direct route to Amethyst. Guidance points the ship at your destination. You still have to dodge the rocks.</p>
-<ol><li><b>Fly six kilometres.</b> Slide past asteroids with Q and E. Use Shift to boost and Space to brake. Press M to detour via Caldera for repairs or Echo for 35 extra seconds.</li>
-<li><b>Fill the hold.</b> Hold a crystal to cut it. Release to cool. Bring four samples home.</li>
-<li><b>Dock at Haven.</b> Get within 75 metres of the station and slow below 51 m/s before the clock runs out.</li></ol>
+<p>Choose <b>New mission / Emerald Wake</b> on the flight deck to chase the comet. For mining, choose <b>Launch flight</b> or pick a deposit on the sector map.</p>
+<ol><li><b>Leave Haven.</b> Use Q and E to dodge, Shift to boost and Space to brake. Press C to switch cameras.</li>
+<li><b>Chase the comet.</b> Release boost on approach. Face each beacon from 25–174 m away at less than 52 m/s. Hold X or Scan for 2.4 seconds in chase or cockpit view.</li>
+<li><b>On a mining flight,</b> hold the pointer on a crystal to cut it. Release to cool the laser. Collect four samples.</li>
+<li><b>Dock at Haven.</b> Bring all three signals or four samples within 75 m of the station below 51 m/s.</li></ol>
 <p class="note">Desktop recommended. Press H in flight for controls. Extraction is simulated. Without WebGL 2, you’ll fly Afterglow instead. Drag to steer, then brake at the station.</p>
-<a href="/play/" class="cta primary">Play early prototype <svg><use href="#arrow"/></svg></a>
+<a href="/play/" class="cta primary">Play NOID Galaxy <svg><use href="#arrow"/></svg></a>
 </dialog>
 <dialog id="faq" aria-labelledby="faq-title">
 <form method="dialog"><button aria-label="Close FAQ"><svg><use href="#close"/></svg></button></form>
 <small>NOID Galaxy</small><h2 id="faq-title">FAQ</h2>
-<details open><summary>Does the prototype mine real NOID?</summary><p>No. You collect virtual crystals. The flight game has no pool connection and pays no rewards. We plan to test optional, explicitly enabled mining during the hackathon. Galaxy Lab is a separate experiment.</p></details>
+<details open><summary>Does the prototype mine real NOID?</summary><p>No. You collect virtual crystals. The flight game has no pool connection and pays no NOID. We plan to test optional, explicitly enabled mining during the hackathon. Galaxy Lab is a separate experiment.</p></details>
 <details><summary>Do I need a wallet or an account?</summary><p>No. The game runs in your browser. Your best times and preferences stay in local browser storage when available.</p></details>
 <details><summary>What if the game won't load?</summary><p>Odyssey needs WebGL 2 and hardware acceleration. You can also <a href="/classic/">play Afterglow</a> in 2D. On a phone, rotate to landscape and drag to steer.</p></details>
 <details><summary>Where can I follow development?</summary><p>See the <a href="https://hackathon.parano1d.org/projects/noid-gravity-a44bbc7b" target="_blank" rel="noopener">hackathon entry</a> or follow <a href="https://x.com/NoidGalaxy" target="_blank" rel="noopener">@NoidGalaxy</a>. The build period runs from 1 to 14 January 2027 UTC.</p></details>
