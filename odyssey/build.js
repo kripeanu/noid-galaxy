@@ -1,7 +1,18 @@
 import fs from "node:fs";
 import { rolldown } from "rolldown";
 const read = (f) => fs.readFileSync(f, "utf8");
-const bundle = await rolldown({ input: "main.js" });
+// Optional temporary integration-test bundle; normal output never exposes a test hook.
+const testOutput = process.env.NOID_MISSION_TEST_HTML;
+const bundle = await rolldown({
+  input: "main.js",
+  plugins: testOutput ? [{
+    name: "mission-acceptance-test",
+    transform(code, id) {
+      if (id.endsWith("/odyssey/main.js"))
+        return code + "\n" + read("mission-test-hook.js.txt");
+    }
+  }] : [],
+});
 const { output } = await bundle.generate({ format: "iife", minify: true });
 await bundle.close();
 let page = read("index.html")
@@ -30,4 +41,4 @@ for (const [file, type] of Object.entries({
       ";base64," +
       fs.readFileSync("assets/" + file).toString("base64"),
   );
-fs.writeFileSync("NOID-Galaxy-Odyssey.html", page);
+fs.writeFileSync(testOutput || "NOID-Galaxy-Odyssey.html", page);

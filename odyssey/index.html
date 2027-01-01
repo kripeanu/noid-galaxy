@@ -69,6 +69,8 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 #fuel{height:3px;background:#d5e3ff41}#fuel div{height:100%;background:var(--mint)}
 #hint{position:absolute;bottom:4%;text-align:center;left:50%;transform:translateX(-50%);background:#020817b8;border:1px solid var(--line);padding:.71em 1em;border-radius:10px;max-width:50%;font-size:.89em;line-height:1.45;width:max-content}
 #hint:empty{display:none}
+#orbitCommand{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);color:var(--mint);font-size:.92em;background:#071329ea;border:1px solid #84ffde50;border-radius:6px;padding:.42em .8em;white-space:nowrap}
+@media(max-aspect-ratio:1/1){#orbitCommand{bottom:35%}}
 #mapKey{position:absolute;right:3.6%;bottom:3.6%;color:var(--mint);pointer-events:auto;font-size:.86em}
 #modal{position:fixed;inset:0;display:grid;place-items:center;background:#010413ba;backdrop-filter:blur(11px);z-index:9;padding:18px;overflow:auto}
 #card{position:relative;width:min(700px,96%);background:linear-gradient(142deg,#0c1c32f5,#060d1df5);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,46px);box-shadow:0 30px 140px #02050f99}
@@ -109,9 +111,9 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <div id="signature"><small id="sig">Vesper &nbsp; / &nbsp; MK II</small><b id="finish">Aurora</b></div>
 <footer><div class="row" id="legend"><div><kbd>W S</kbd> Throttle</div><div><kbd>A D</kbd> Steer</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Brake</div></div><div id="sim" data-icon="shield">Flight simulation · No real mining</div></footer>
 <section id="hud" hidden>
-<div id="task"><small id="stage"></small><b id="goal"></b></div><div id="notice" hidden></div>
+<div id="task"><small id="stage"></small><b id="goal"></b></div><div id="notice" role="status" aria-live="polite" hidden></div>
 <div id="panel"><small id="status"></small><div id="life"></div><div><strong id="speed">0</strong> <small id="unit">m/s</small></div><div id="fuel"><div></div></div><small id="energy">BOOST</small></div>
-<div id="hint"></div><button id="mapKey"><kbd>M</kbd> Sector map</button>
+<div id="hint"></div><div id="orbitCommand" hidden></div><button id="mapKey"><kbd>M</kbd> Sector map</button>
 <div id="touch"><button id="turbo" class="ghost">Boost</button><button id="brake" class="ghost">Brake</button><button id="align" class="ghost">Align</button></div>
 </section>
 <div id="modal" hidden><article id="card"><button id="close" class="round" aria-label="Close" data-icon="close"></button><small id="category"></small><h2 id="heading"></h2><div id="content"></div><div class="row" id="options"></div></article></div>

@@ -21,6 +21,7 @@ import {
   dustCloud,
 } from "./art.js";
 import { colors } from "./ship.js";
+import { flightRadio, orbitCommand } from "./flight-radio.js";
 import {
   origin,
   dest,
@@ -274,6 +275,9 @@ function note(msg, d = 2.6) {
   cue = msg;
   until = time + d;
 }
+function radio(event, context, duration = 3.5) {
+  note(flightRadio(event, context), duration);
+}
 function chime(f, d = 0.19, g = 0.056, end = f * 1.3) {
   if (!audio || !ac) return;
   const o = ac.createOscillator(),
@@ -401,7 +405,7 @@ function launch() {
   chime(120, 0.74, 0.08, 810);
   cue = "";
   until = 0;
-  note("Haven cleared   ·   Course set for " + sites[navId].name, 2.5);
+  radio("launch", { destination: sites[navId].name }, 4);
 }
 function targetSite() {
   return sites[S.target];
@@ -434,7 +438,7 @@ function startOrbit() {
 
   clearInput();
   setUI();
-  note("Orbit locked   ·   Follow the mint arc", 2.4);
+  radio("orbit");
   chime(320, 0.54, 0.045, 1080);
 }
 function leaveOrbit(full = false) {
@@ -482,8 +486,8 @@ function departStep(dt) {
   lastPilot = -1;
   clearInput();
   setUI();
-  if (exit.full) note("Return to Haven   ·   Brake before docking", 3);
-  else note("Approach Amethyst to resume extraction");
+  if (exit.full) radio("returning");
+  else radio("resume");
 }
 function burst(p, col, count = 14) {
   for (let i = 0; i < count; i++)
@@ -501,7 +505,7 @@ function damage(point, msg) {
   S.hit = 1;
   burst(point, 0xff9c43);
   chime(135, 0.5, 0.15, 24);
-  note(msg + "   ·   Hull " + S.hp, 1.8);
+  radio("hit", { reason: msg, hull: S.hp }, 2.6);
   if (S.hp <= 0) finish(false, "Hull breached");
 }
 function orbitStep(dt) {
@@ -536,7 +540,7 @@ function orbitStep(dt) {
     if (was < 0.5 && s.ore >= 0.5) {
       s.gear = -1;
       chime(740, 0.32, 0.08, 240);
-      note("Polarity reversed   ·   Switch direction", 2.5);
+      radio("reversal");
     }
     if (Math.floor(was * 8) < Math.floor(s.ore * 8)) {
       chime(440 + s.ore * 440, 0.23, 0.053);
@@ -623,10 +627,10 @@ function step(dt) {
       if (i === 2) {
         s.hp = Math.min(hard ? 3 : 5, s.hp + 2);
         s.fuel = 1;
-        note("Caldera   ·   Hull serviced and boost refilled");
+        radio("repaired");
       } else {
         s.limit += 35;
-        note("Echo log recovered   ·   +35 seconds");
+        radio("relay");
       }
       if (s.target === i) s.target = s.ore === 1 ? 0 : 1;
     }
@@ -886,12 +890,7 @@ function orbitUI() {
     c.globalCompositeOperation = "source-over";
   }
   circle(q.x, q.y, portrait ? 18 : 26, s.engaged ? mint : amber, 1.4);
-  const command =
-    Math.abs(s.err) < 0.11
-      ? "On target"
-      : s.err > 0
-        ? "D  ·  Clockwise"
-        : "A  ·  Counterclockwise";
+  const command = orbitCommand(s.err, matchMedia("(pointer:coarse)").matches);
   badge(command, width * 0.5, height * 0.49, s.engaged ? mint : amber);
 }
 function hud() {
@@ -935,8 +934,14 @@ function hud() {
     orbitUI();
     $("hint").textContent = touch
       ? "Use Left / Right to follow the arc"
-      : "A / D  ·  Match the arc   /   Reverses at 50%   /   X  Leave";
+      : "A / D · Match the arc / X Leave";
+    if (!s.departure && s.orbitTime > 0.48) {
+      const command = orbitCommand(s.err, touch);
+      if ($("orbitCommand").textContent !== command) $("orbitCommand").textContent = command;
+      $("orbitCommand").hidden = false;
+    } else $("orbitCommand").hidden = true;
   } else {
+    $("orbitCommand").hidden = true;
     if (s.p.distanceTo(rift) < 680) marker(sites[4], false);
     marker(t, true);
     if (s.warning) {
@@ -958,13 +963,11 @@ function hud() {
             (i * pi) / 2 + 1.21,
           );
       }
-      msg = "Collision course   ·   Evade";
+      msg = flightRadio("collision");
     } else if (s.p.distanceTo(rift) < 665)
-      msg = touch
-        ? "Strong pull   ·   Steer away and boost"
-        : "Strong pull   ·   Steer away and use Shift";
+      msg = flightRadio("pull", { touch });
     if (s.ore === 1 && s.p.distanceTo(origin) < 215)
-      msg = "Dock within 75 m   ·   Below 51 m/s";
+      msg = flightRadio("dock");
     if (!touch) radar();
     let hint = touch
       ? "Drag to steer   ·   Release for guidance"
@@ -990,7 +993,7 @@ function hud() {
     );
   }
   $("notice").hidden = !msg;
-  $("notice").textContent = msg;
+  if ($("notice").textContent !== msg) $("notice").textContent = msg;
   for (let a of s.burst) {
     let q = project(a.p);
     if (!q.behind) {

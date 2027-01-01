@@ -38,7 +38,13 @@ Open the resulting `NOID-Galaxy-Odyssey.html`. The file `index.html` is the inpu
 
 ## Optional browser check
 
-Install Python Playwright and Chromium, then run `python verify.py` here. Set `CHROME` to an existing Chromium executable if needed. The check opens the packaged game offline and exercises the hangar, Expert mode, navigation, boost, manual flight and pause. It reports browser errors or attempted HTTP requests.
+Install Python Playwright and Chromium, then run `python verify.py` here. Set `CHROME` to an existing Chromium executable if needed. The check opens the packaged game offline and exercises the hangar, Expert mode, navigation, boost, manual flight and pause. It also checks the ECHO launch caption and confirms the normal build contains no mission-test hook. It reports browser errors or attempted HTTP requests.
+
+For a repeatable full-route acceptance test, run `python verify_mission.py`. It builds a temporary test-only HTML with a fixed-step pilot using the same controls and physics, checks the reversal at half cargo, return and docking, and verifies the saved best time. It is not a real-time rendering or human playtest. The normal build has no test hook.
+
+## ECHO flight computer (January 2027)
+
+Offline contextual captions guide launch, extraction, polarity reversal, return, docking and danger. ECHO is the ship's flight computer, separate from the Echo relay. Keyboard and touch arc commands appear in the HUD as text as well as in the canvas. No API or live mining is involved.
 
 ## Implementation
 

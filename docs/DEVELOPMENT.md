@@ -1,5 +1,13 @@
 # Development log
 
+## 1 January 2027 · Hackathon day 1: repeatable flight and ECHO
+
+Baseline: `ea9b9fca260c1bfee99723dd2624e335190277a8` (25 December 2026). The following additions were made during the official build period with Echo (OpenAI ChatGPT) assistance.
+
+- Added offline ECHO contextual flight captions and keyboard/touch extraction cues in the HUD. ECHO is separate from the Echo relay.
+- Added a fixed-step mission acceptance test using the actual game controls and physics in a temporary test bundle; the production HTML does not expose the test hook. Seed 17: two evasive maneuvers, half-cargo reversal, 100% simulated cargo, safe Haven return, 5/5 hull, 158.2 simulated seconds and saved best time.
+- Verified with Node 24 (5 unit tests), reproducible local bundle and offline Chromium 158 smoke test (software rendering) plus the full fixed-step test. No hardware GPU benchmark or human playtest. No pool connection, share or payout in flight; the December Galaxy Lab share remains a separate result.
+
 ## 15 December 2026 · Initial public source snapshot
 
 This snapshot records work done before the January 2027 build period. The commits import existing prototypes and document the starting point. Earlier local iterations included the second flight prototype and Crystal Drift.
