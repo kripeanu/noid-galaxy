@@ -19,6 +19,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('#paint').children.length === 5")
         assert page.get_attribute("#voice", "aria-pressed") == "true"
         page.click("#launch")
+        page.click("#skip")
         page.wait_for_function("document.querySelector('#notice').textContent.includes('Haven cleared')")
         page.wait_for_function("document.querySelector('#echoAudio').currentTime > 0.12", timeout=12000)
         assert page.evaluate("document.querySelector('#echoAudio').duration") > 1
@@ -30,6 +31,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('#paint').children.length === 5")
         assert page.get_attribute("#voice", "aria-pressed") == "false"
         page.click("#launch")
+        page.click("#skip")
         page.wait_for_function("document.querySelector('#notice').textContent.includes('Haven cleared')")
         assert page.evaluate("document.querySelector('#echoAudio').paused")
         page.click("#voice")

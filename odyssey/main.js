@@ -1,3 +1,4 @@
+import {havenPrime,canopy} from "./haven-prime.js";
 import * as T from "three";
 import {
   V,
@@ -79,7 +80,9 @@ giant.position.copy(rift);
 const streams = dustCloud(world, 5700, 745);
 streams.position.copy(rift);
 streams.rotation.set(0.14, 0, 0.26, "ZXY");
-const dock = haven(world, 58),
+scene.add(camera);
+const cockpit=canopy(camera);
+const dock = havenPrime(world),
   relay = haven(world, 38, 0xffaa58),
   echo = haven(world, 36, 0x54aaff);
 dock.base.position.copy(origin);
@@ -283,12 +286,70 @@ function menuView(dt) {
   debris(decor, camera, time);
   ships[paint].userData.fire(time, bay ? 0.06 : 0.62);
 }
+let pov=0, launchTime=0, stationTime=0;
+const views=["Chase","Cockpit","Side"];
+function changeCamera(){
+  if(!S || modal)return;
+  if(launchTime)clearBay();
+  pov=(pov+1)%views.length;
+  note("Camera · "+views[pov]+"   /   C",1.5);
+}
+function clearBay(){
+  launchTime=0;
+  S.p.set(0,0,0);
+  clearInput();
+  $("skip").hidden=true;
+  $("hud").hidden=false;
+  radio("launch",{destination:sites[S.target].name},4);
+}
+$("skip").onclick=clearBay;
+$("pov").onclick=changeCamera;
+function establish(){
+  const a=stationTime*.12;
+  const distance=portrait?335:344+Math.cos(a)*46;
+  camera.position.set(Math.sin(a)*135,58+32*Math.cos(a),145-distance);
+  camera.fov=portrait?65:49;
+  camera.lookAt(portrait?0:distance*camera.aspect*.163,portrait?-73:8,145);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  pod.position.set(0,0,165);
+  pod.rotation.set(0,0,0);
+  pod.scale.setScalar(1);
+  dust.visible=streaks.visible=false;
+}
+function takeOff(){
+  const t=launchTime, f=clamp(t/6);
+  const k=clamp((t-1.1)/2.3), ease=k*k*(3-2*k);
+  const z=165*(1-f*f);
+  pod.position.set(0,0,z);
+  pod.rotation.set(0,0,0);
+  pod.scale.setScalar(1);
+  ships[paint].userData.fire(time,.1+.85*f);
+  const angle=(1-ease)*2.04;
+  const radius=portrait?29:22;
+  camera.position.set(Math.sin(angle)*Math.min(radius,16),5+ease*1.82,z+Math.cos(angle)*radius);
+  camera.lookAt(0,2*ease,z-ease*56);
+  camera.fov=portrait?68:57;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  dust.visible=streaks.visible=false;
+  belt(S.rocks,camera,0);
+  ice(S.rocks,camera,0);
+  giant.userData.tick(camera,0);
+  label("HAVEN PRIME    /    BAY  01",width*.5,height*.83,mint,14);
+}
 function render(dt) {
   c.clearRect(0, 0, width, height);
   const menu = mode === "deck" || mode === "bay";
-  deck.visible = menu;
-  world.visible = !menu;
-  if (menu) menuView(dt);
+  stationTime+=dt;
+  dock.tick(stationTime);
+  deck.visible = mode==="bay";
+  world.visible = !deck.visible;
+  cockpit.visible=false;
+  pod.visible=true;
+  if (mode==="deck") establish();
+  else if (menu) menuView(dt);
+  else if(launchTime) takeOff();
   else renderFlight(dt);
   sky(camera, time);
   renderer.render(scene, camera);
@@ -298,7 +359,12 @@ function frame(ts) {
   frame.last = ts;
   if (!modal) {
     time += dt;
-    if (S && mode === "flight") update(dt);
+    if(S && mode==="flight"){
+      if(launchTime){
+        launchTime+=dt;
+        if(launchTime>=6)clearBay();
+      }else update(dt);
+    }
     render(dt);
   }
   requestAnimationFrame(frame);
@@ -368,6 +434,8 @@ function setUI() {
   for (const id of ["nav", "brief", "signature", "legend"])
     $(id).hidden = flying;
   document.querySelector("footer").hidden = flying;
+  $("skip").hidden=!launchTime;
+  $("pov").hidden=!flying;
   $("pause").hidden = $("hud").hidden = !flying;
   $("deck").classList.toggle("active", !bay);
   $("bay").classList.toggle("active", bay);
@@ -378,7 +446,7 @@ function setUI() {
   $("expert").hidden = bay;
   $("title").innerHTML = bay
     ? "Vesper <br><em>MK II</em>"
-    : "Nadir <br><em>Passage</em>";
+    : "Haven <br><em>Prime</em>";
   $("story").textContent = bay
     ? "Haven stores · "+inventory()
     : "Choose a deposit on the map. Cut four crystals with your laser, then bring them back to Haven. Watch the heat.";
@@ -386,7 +454,7 @@ function setUI() {
     (bay ? "Flight deck" : "Launch flight") + " " + svg("arrow");
   $("eyebrow").textContent = bay
     ? "Hangar   /   Interceptor"
-    : "Odyssey   /   3D Expedition";
+    : "Aether   /   Orbital station";
   $("sig").textContent = bay ? "Hull finish" : "Vesper  /  MK II";
   $("align").textContent = "Align";
   const coarse = matchMedia("(pointer:coarse)").matches;
@@ -397,6 +465,7 @@ function setUI() {
 }
 function menu(m = "deck") {
   echoVoice.reset();
+  launchTime=0;
   S = null;
   navId = 1;
   mode = m;
@@ -460,7 +529,11 @@ function launch() {
   chime(120, 0.74, 0.08, 810);
   cue = "";
   until = 0;
-  radio("launch", { destination: sites[navId].name }, 4);
+  launchTime=.001;
+  pov=0;
+  $("skip").hidden=false;
+  $("hud").hidden=true;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)clearBay();
 }
 function targetSite() {
   return sites[S.target];
@@ -535,7 +608,7 @@ function miningStep(s,dt){
     }
   }
   const aim=s.focus;
-  const held=s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : keys.KeyX;
+  const held=pov===2 ? false : s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : keys.KeyX;
   const result=cut(tool,held && aim?.node,f,dt,hard);
   if(result==="trip"){
     note("Thermal lockout · Current cut lost",2);
@@ -860,6 +933,7 @@ function drawCut(s,touch){
     }
   }
   const focus=s.focus;
+  if(focus && pov===2){$("hint").textContent="C · Switch to chase for laser targeting";return;}
   if(!focus) {
     if(s.ore>0 && s.ore<1) label(s.tool.cargo.length+"/4 samples",width/2,height*.154,mint,14);
     return;
@@ -884,7 +958,7 @@ function drawCut(s,touch){
     c.shadowBlur=13;
     c.shadowColor=tool.heat>.7?amber:mint;
     for(const i of [-1,1]){
-      const start=project(s.p.clone().addScaledVector(lateral,3.3*i).addScaledVector(dir,2));
+      const start=pov===1?{x:width*(.5+i*.32),y:height*.91}:project(s.p.clone().addScaledVector(lateral,3.3*i).addScaledVector(dir,2));
       line(start.x,start.y,x,y,c.shadowColor,3);
       line(start.x,start.y,x,y,"white",1);
     }
@@ -925,7 +999,7 @@ function hud() {
   {
     $("cutCommand").hidden=true;
     if (s.p.distanceTo(rift) < 680) marker(sites[4], false);
-    if(!s.focus) marker(t, true);
+    if(!s.focus || pov===2) marker(t, true);
     if (s.warning) {
       const h = project(s.warning.p);
       if (!h.behind) {
@@ -1054,7 +1128,7 @@ function renderFlight(dt) {
       tip.children[0].material.emissiveIntensity=1+hot;
     }
   }
-  for (const base of [dock, relay, echo]) base.tick(t);
+  for (const base of [relay, echo]) base.tick(t);
   pod.position.copy(s.p);
   pod.scale.setScalar(1);
   ships[paint].userData.fire(
@@ -1071,7 +1145,7 @@ function renderFlight(dt) {
     );
     lateral.set(Math.cos(s.yaw), 0, Math.sin(s.yaw));
     up.crossVectors(lateral, dir);
-    const ramp = clamp(1 - t / 2.1) ** 3;
+    const ramp = 0;
     const length = (portrait ? 29 : 22) + ramp * 20;
     camera.position
       .copy(s.p)
@@ -1080,7 +1154,20 @@ function renderFlight(dt) {
     camera.lookAt(
       tmp.copy(s.p).addScaledVector(dir, 56).addScaledVector(up, 2),
     );
-    camera.rotateZ(s.bank * 0.12);
+    if(pov===1){
+      pod.visible=false;
+      cockpit.visible=true;
+      cockpit.scale.x=camera.aspect/1.78;
+      cockpit.scale.y=Math.tan(camera.fov*pi/360)/.545;
+      cockpit.scale.x*=cockpit.scale.y;
+      camera.position.copy(s.p).addScaledVector(up,1.2);
+      camera.lookAt(tmp.copy(camera.position).add(dir));
+      camera.rotateZ(s.bank*.56);
+    }else if(pov===2){
+      camera.position.copy(s.p).addScaledVector(lateral,portrait?29:19).addScaledVector(up,4).addScaledVector(dir,-7);
+      camera.lookAt(tmp.copy(s.p).addScaledVector(dir,portrait?2:5));
+    }else camera.rotateZ(s.bank * 0.12);
+    dust.visible=true;
     pod.rotation.set(s.pitch, -s.yaw, s.bank, "YXZ");
     dust.position.copy(s.p);
     for (let i = 0; i < particlePos.length; i++)
@@ -1160,7 +1247,7 @@ function pause() {
 }
 function help() {
   const content =
-    '<div id="helpList"><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
+    '<div id="helpList"><b>Camera</b><span>C cycles chase, cockpit and side. Use chase or cockpit to cut. Space skips departure.</span><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
   dialog("help", "Pilot handbook", "Flight controls", content, [
     ["Got it", closeModal],
   ]);
@@ -1416,6 +1503,11 @@ window.addEventListener("keydown", (e) => {
     if (k === "Escape" || k === "KeyP" || (k === "KeyM" && modal === "map"))
       closeModal();
     return;
+  }
+  if(S && k==="KeyC")return changeCamera();
+  if(launchTime && ["Space","Enter","KeyM"].includes(k)){
+    clearBay();
+    if(k!=="KeyM")return;
   }
   if (k === "KeyM") return map();
   if (k === "KeyH") return help();

@@ -2,6 +2,10 @@
 
 **Universe Expansion preview** extends the existing Nadir Passage sector. Plan a route from Haven to Frostline (titanium), Amethyst or Ember (iridium). Combine samples from different rocks by changing your course before the fourth cut. Only safe docking adds virtual minerals to local hangar stores.
 
+## Haven Prime departure
+
+Launch from the rotating station in a six-second camera sequence. Space or Skip launch hands over control early. Reduced-motion preference skips the launch. The mission clock starts at handover. Press C or use the C button to cycle chase, cockpit and side views. Switch back from side view for laser targeting.
+
 ## Play
 
 Open the built `NOID-Galaxy-Odyssey.html` in a desktop browser with WebGL 2 and hardware acceleration. Chrome or Edge is recommended. Assets and engine code are embedded. There is no server, wallet, pool connection or cryptocurrency mining. The game tries to store paint, difficulty and best times in browser local storage. Turn on audio with the speaker button.

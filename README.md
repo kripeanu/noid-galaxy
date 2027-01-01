@@ -4,7 +4,7 @@
 
 [**Visit NOID Galaxy**](https://noidgalaxy.app/) · [Play Odyssey](https://noidgalaxy.app/play/) · [Hackathon entry](https://hackathon.parano1d.org/projects/noid-gravity-a44bbc7b) · [X](https://x.com/NoidGalaxy) · [Project logo](docs/logo.png)
 
-**Universe Expansion · playable branch preview** — Choose Frostline, Amethyst or Ember. Track individual crystals from the chase camera, manage laser heat and bring four samples home. Virtual materials persist locally after docking. The public site may still run the earlier build.
+**Universe Expansion · playable branch preview** — Launch from Haven Prime. Press **C** to cycle chase, cockpit and side cameras. Choose Frostline, Amethyst or Ember. Track individual crystals from the chase camera, manage laser heat and bring four samples home. Virtual materials persist locally after docking. The public site may still run the earlier build.
 
 **Parano1d Global Hackathon · Gaming & NFTs**
 

@@ -22,6 +22,7 @@ def check(page):
     page.click("#map")
     page.click('button[value="2"]')
     page.click("#options button:first-child")
+    page.click("#skip")
     page.wait_for_function("document.querySelector('#goal').textContent.includes('Caldera')")
     assert "Expert" in page.text_content("#status")
     assert "ECHO · Haven cleared" in page.text_content("#notice")

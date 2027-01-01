@@ -6,7 +6,7 @@ window.runSeededMission = (seed, hardMode = false, route=1, preview=false) => {
   // This overrides random seed selection only, not any flight physics.
   const oldRandom = crypto.getRandomValues.bind(crypto);
   crypto.getRandomValues = array => { array[0] = seed; return array; };
-  try { launch(); } finally { crypto.getRandomValues = oldRandom; }
+  try { launch(); if(launchTime)clearBay(); } finally { crypto.getRandomValues = oldRandom; }
   const events = [cue], dt = 1 / 30;
   let cooled = false, laser = false, full = false, cooling=false, elapsed = 0, evaded = 0;
   let dodgeUntil = 0, dodgeKey = "";
