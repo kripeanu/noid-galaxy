@@ -31,6 +31,7 @@ import { snapshot, requestBriefing, recordEvent } from "./echo-briefing.js";
 import { VoiceRadio } from "./voice-radio.js";
 import voiceBank from "./voice-bank.json";
 import {LocalCompanionVoice} from "./echo-local-voice.js";
+import {liveAvailable,readCompanionConsent,writeCompanionConsent} from "./echo-consent.js";
 import {
   origin,
   rift,
@@ -419,9 +420,29 @@ function note(msg, d = 2.6) {
   until = time + d;
 }
 function aiChannelAvailable() {
-  return location.protocol==="https:" && location.hostname==="noidgalaxy.app" && document.querySelector('meta[name="echo-api"]')?.content==="enabled";
+  return liveAvailable({protocol:location.protocol,hostname:location.hostname,meta:document.querySelector('meta[name="echo-api"]')?.content,until:document.querySelector('meta[name="echo-until"]')?.content});
 }
-let autoCompanion=false, autoCount=0, lastAuto=-Infinity, reactionBusy=false;
+let autoCompanion=false;
+try{autoCompanion=readCompanionConsent(localStorage);}catch{}
+let autoCount=0,lastAuto=-Infinity,reactionBusy=false,buddyAttempted=false;
+function updateCompanionDeck(){
+  $("companionSetup").hidden=mode!=="deck"||!aiChannelAvailable();
+  $("companionOptIn").checked=autoCompanion;
+  $("companionState").textContent=autoCompanion?"Live mode selected · automatic on launch":"Local companion already on · no setup needed";
+}
+function setAutoCompanion(enabled){
+  autoCompanion=enabled;
+  try{writeCompanionConsent(localStorage,enabled);}catch{}
+  if(!enabled){localCompanion.close();buddyAttempted=false;}
+  updateCompanionDeck();
+}
+function prepareCompanionVoice(){
+  if(!autoCompanion||!aiChannelAvailable()||buddyAttempted||localCompanion.ready)return;
+  buddyAttempted=true;
+  localCompanion.prepare().catch(()=>{}); // never delays launch; bundled Buddy remains active
+}
+$("companionOptIn").onchange=()=>{setAutoCompanion($("companionOptIn").checked);};
+
 const reactionEvents=new Set(["sample","signal","repaired","relay"]);
 function radio(event, context, duration = 3.5) {
   const caption = flightRadio(event, context);
@@ -518,6 +539,7 @@ function setUI() {
   $("brake").textContent = "Brake";
   $("mapKey").hidden = false;
   $("scan").hidden=true;
+  updateCompanionDeck();
   if (coarse) $("legend").hidden = true;
 }
 function menu(m = "deck") {
@@ -545,6 +567,7 @@ function choose(i) {
 }
 function launch() {
   if(audio)armAudio();
+  prepareCompanionVoice();
   if(navId===cometId)track(0,0,signal.p);
   echoVoice.reset();
   echoVoice.arm();
@@ -1375,9 +1398,9 @@ function echoBriefing() {
     b.onclick=async()=>{b.disabled=true;try{await run(true);}finally{b.disabled=false;}};topics.append(b);
     const toggle=document.createElement("button");toggle.className="ghost";
     const sync=()=>{toggle.textContent=autoCompanion?"Live reactions: ON (turn off)":"Live reactions: OFF (opt in)";toggle.setAttribute("aria-pressed",String(autoCompanion));};
-    toggle.onclick=()=>{autoCompanion=!autoCompanion;sync();};
+    toggle.onclick=()=>{setAutoCompanion(!autoCompanion);prepareCompanionVoice();sync();};
     sync();topics.append(toggle);
-    $("echoPrivacy").textContent+=" Optional live reactions send selected fictional mission events, up to two per page session, at least 60 seconds apart. Safety warnings stay offline.";
+    $("echoPrivacy").textContent+=" Optional live reactions send selected fictional mission events, up to two per page session, at least 60 seconds apart. The setting is remembered on this device and prepares the local Buddy voice (~95 MB cached where supported). Safety warnings stay offline. Turn it off anytime.";
   }
 }
 function pause() {

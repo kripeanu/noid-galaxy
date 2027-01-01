@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NOID Galaxy · Odyssey</title>
 <meta name="echo-api" content="disabled">
+<meta name="echo-until" content="">
 <link rel="icon" type="image/png" href="../docs/icon.png">
 <!--license-->
 <style>
@@ -100,7 +101,22 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 #skip{position:absolute;z-index:4;right:4%;bottom:6%;padding:12px 20px;border-radius:10px}
 @media(max-width:550px){body.flying .brand span{display:none}body.flying header .row{gap:4px}body.flying header .round{font-size:10px}}
 #contract{color:var(--mint);font-weight:600;margin-top:1em;letter-spacing:.02em;border-bottom:1px solid #71ffdf65;padding:.4em 0}
-#contract:hover{color:white}#scan{display:none}
+#contract:hover{color:white}
+#companionSetup{margin-top:1em;max-width:28em;border-left:2px solid #83ffde70;padding:.35em .6em;color:var(--muted);font-size:.77em;line-height:1.35;background:#040e2290;border-radius:4px}
+#companionSetup label{display:flex;align-items:center;gap:.5em;font-weight:700;color:var(--mint);cursor:pointer}
+#companionSetup label span{margin-left:auto;font-size:.8em;color:var(--muted);font-weight:500}
+#companionOptIn{accent-color:var(--mint);width:1.15em;height:1.15em;flex:none;margin:0}
+#companionOptIn:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+#companionDisclosure{margin-top:.3em}#companionState{color:var(--mint);margin-top:.25em}
+@media(max-height:545px) and (orientation:landscape){
+  #brief:has(#companionSetup:not([hidden])){top:15.5%;bottom:1.5%;transform:none;overflow-y:auto;scrollbar-width:thin;padding-bottom:.2em}
+  #brief:has(#companionSetup:not([hidden])) h1{font-size:9vh;margin:.12em 0}
+  #brief:has(#companionSetup:not([hidden])) #story{margin:.35em 0}
+  #brief:has(#companionSetup:not([hidden])) #distance{margin-bottom:.4em}
+  #companionSetup{font-size:10px;margin-top:.2em;padding:.2em .5em}
+}
+@media(max-width:380px){#companionSetup{font-size:10.5px;margin-top:.6em}}
+#scan{display:none}
 @media(pointer:coarse){#scan{display:block;position:absolute;bottom:32%;right:4%;pointer-events:auto;touch-action:none;background:#94ffde;color:#001e23;padding:.9em;border-radius:30px;font-weight:bold}}
 @media(max-height:620px) and (orientation:landscape){#distance{display:none}#contract{margin-top:.3em}#brief p{margin:.5em 0}}
 </style></head><body>
@@ -117,7 +133,12 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <div id="distance"><span data-icon="map">3 deposits</span><span data-icon="diamond">4 samples to dock</span></div>
 <div id="paint" class="row" hidden></div>
 <div class="row" id="actions"><button id="launch" class="primary">Launch flight <i data-icon="arrow"></i></button><button id="expert" class="ghost" aria-pressed="false">Expert mode</button></div>
-<button id="contract"></button></main>
+<button id="contract"></button>
+<div id="companionSetup" hidden>
+  <label><input id="companionOptIn" type="checkbox" aria-describedby="companionDisclosure"> Live ECHO companion <span>Optional</span></label>
+  <div id="companionDisclosure">Automatic AI reactions share fictional flight state with OpenAI for model improvement. Full local voice may download ~95 MB once. No account or wallet data. Choice saved on this device.</div>
+  <div id="companionState" role="status"></div>
+</div></main>
 <div id="signature"><small id="sig">Vesper &nbsp; / &nbsp; MK II</small><b id="finish">Aurora</b></div>
 <footer><div class="row" id="legend"><div><kbd>W S</kbd> Throttle</div><div><kbd>A D</kbd> Steer</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Brake</div></div><div id="sim" data-icon="shield">Flight simulation · No real mining</div></footer>
 <div id="launchEcho" role="status" hidden></div><button id="skip" hidden class="ghost">Skip launch</button>

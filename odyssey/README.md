@@ -78,7 +78,7 @@ The embedded mission and briefing lines use the user's preferred Buddy treatment
 from the MIT-licensed [Piper LJSpeech medium voice](https://huggingface.co/rhasspy/piper-voices/tree/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/ljspeech/medium)
 ([public-domain LJSpeech dataset](https://keithito.com/LJ-Speech-Dataset/)).
 Regenerate with `build-voice-bank.py`, a local Piper installation and FFmpeg.
-The hosted briefing offers an optional one-time ~95 MB voice download. A dedicated
+The flight deck offers a single optional live-companion choice, remembered on this device and revocable there or in ECHO briefing; it prepares the full local voice during launch (an initial ~95 MB asset download, cached where supported). Local Buddy is active without setup. A dedicated
 CPU worker synthesizes new briefing text on-device using Piper phonemization
 ([source and build](https://github.com/diffusionstudio/piper-wasm), MIT wrapper,
 eSpeak NG upstream GPL) and [ONNX Runtime Web](https://github.com/microsoft/onnxruntime)
@@ -91,7 +91,7 @@ as a fallback for unrecorded messages. This is not a paid OpenAI speech API.
 ECHO keeps the four most recent allowed mission events and understands mission
 phase, samples/signals, hull, heat, boost, speed and time; local reactions are
 deterministic. The optional AI channel uses only those allowlisted fictional
-fields. Public live commentary is off by default; a deliberate opt-in permits
+fields. Public live commentary is off by default; a deliberate, locally remembered opt-in permits
 at most two automatic discovery reactions per page session, at least sixty
 seconds apart, subject to the server's source/day/global caps and expiry.
 Hazard commands remain offline and immediate; stale replies are discarded.

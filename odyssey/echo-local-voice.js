@@ -22,7 +22,8 @@ export class LocalCompanionVoice {
   }
   async prepare() {
     if(this.ready)return;
-    await this.request("prepare",undefined,this.timeout);this.ready=true;
+    if(!this.preparing)this.preparing=this.request("prepare",undefined,this.timeout).then(()=>{this.ready=true;}).finally(()=>{this.preparing=null;});
+    await this.preparing;
   }
   async speak(text) {
     if(!this.ready)throw Error("Voice not prepared");

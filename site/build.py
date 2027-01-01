@@ -51,5 +51,12 @@ window.addEventListener('error',function(event){
 });
 </script>"""
 if os.environ.get("ECHO_API_ENABLED") == "1":
+    from datetime import datetime, timezone
+    expiry=os.environ.get("ECHO_API_UNTIL","")
+    moment=datetime.fromisoformat(expiry.replace("Z","+00:00"))
+    if moment.tzinfo is None or moment<=datetime.now(timezone.utc):
+        raise ValueError("ECHO_API_UNTIL must identify a future UTC pilot expiry")
+    expiry=moment.astimezone(timezone.utc).isoformat().replace("+00:00","Z")
     html = html.replace('<meta name="echo-api" content="disabled">','<meta name="echo-api" content="enabled">',1)
+    html = html.replace('<meta name="echo-until" content="">',f'<meta name="echo-until" content="{expiry}">',1)
 play.write_text(html.replace(marker, fallback + marker, 1), encoding="utf-8")
