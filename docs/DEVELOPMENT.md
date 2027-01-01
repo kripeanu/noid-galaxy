@@ -1,5 +1,9 @@
 # Development log
 
+## 1 January 2027 · Universe Expansion branch preview
+
+Built with ChatGPT assistance on top of 7122828. Added two chart destinations, rotating mineral targets, thermal lockouts, mixed cargo and local stores at Haven. Replaced the top-down extraction arc with direct laser cuts in the existing 3D flight camera. The seeded test uses keyboard control and checks the three routes separately. The deposits are simulated. No changes to Galaxy Lab, voice technology, live pool connections or wallet access. This preview is separate from production.
+
 ## 1 January 2027 · Hackathon day 1: repeatable flight and ECHO
 
 Baseline: `ea9b9fca260c1bfee99723dd2624e335190277a8` (25 December 2026). The following additions were made during the official build period with Echo (OpenAI ChatGPT) assistance.

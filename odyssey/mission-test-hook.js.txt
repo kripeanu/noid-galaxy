@@ -1,32 +1,35 @@
 // Injected only into a temporary browser test build, never in the shipped game.
-window.runSeededMission = (seed, hardMode = false) => {
+window.runSeededMission = (seed, hardMode = false, route=1, preview=false) => {
   menu();
   hard = hardMode;
-  navId = 1;
+  navId = route;
   // This overrides random seed selection only, not any flight physics.
   const oldRandom = crypto.getRandomValues.bind(crypto);
   crypto.getRandomValues = array => { array[0] = seed; return array; };
   try { launch(); } finally { crypto.getRandomValues = oldRandom; }
   const events = [cue], dt = 1 / 30;
-  let reversed = false, orbit = false, full = false, lastGear = 1, elapsed = 0, evaded = 0;
+  let cooled = false, laser = false, full = false, cooling=false, elapsed = 0, evaded = 0;
   let dodgeUntil = 0, dodgeKey = "";
   while (!modal && elapsed < S.limit + 1) {
     for (const key of ["KeyA", "KeyD", "KeyQ", "KeyE"]) delete keys[key];
-    if (S.orbit && !S.departure) {
-      orbit = true;
-      // Closed-loop pilot taps the same controls as a human, guided by arc error.
-      if (S.err > 0.08) keys.KeyD = true;
-      else if (S.err < -0.08) keys.KeyA = true;
-      if (lastGear === 1 && S.gear === -1) reversed = true;
-      lastGear = S.gear;
-    } else if (!S.orbit && S.warning && elapsed >= dodgeUntil) {
+    delete keys.KeyX;
+    if (S.focus) {
+      laser=true;
+      if(S.tool.heat>.74) cooling=cooled=true;
+      if(S.tool.heat<.16)cooling=false;
+      if(!cooling)keys.KeyX=true;
+      if(preview && S.focus.node.progress>.32){
+        renderFlight(dt);
+        return S.focus.q;
+      }
+    } else if (S.warning && elapsed >= dodgeUntil) {
       const offset = S.warning.p.clone().sub(S.p);
       const side = offset.x * Math.cos(S.yaw) + offset.z * Math.sin(S.yaw);
       dodgeKey = side >= 0 ? "KeyQ" : "KeyE";
       dodgeUntil = elapsed + 1.15;
       evaded++;
     }
-    if (!S.orbit && elapsed < dodgeUntil) keys[dodgeKey] = true;
+    if (elapsed < dodgeUntil) keys[dodgeKey] = true;
     if (S.ore === 1) full = true;
     time += dt;
     update(dt);
@@ -34,7 +37,7 @@ window.runSeededMission = (seed, hardMode = false) => {
     if (cue !== events.at(-1)) events.push(cue);
   }
   const result = {
-    seed: S.seed, orbit, reversed, full, evaded, age: S.age, hp: S.hp,
+    seed: S.seed, laser, cooled, full, evaded, age: S.age, hp: S.hp,
     cargo: S.ore, modal, heading: $("heading").textContent,
     category: $("category").textContent, content: $("content").textContent,
     persisted: JSON.parse(localStorage.getItem("noid-odyssey-1") || "{}"),

@@ -4,7 +4,7 @@
 
 [**Visit NOID Galaxy**](https://noidgalaxy.app/) · [Play Odyssey](https://noidgalaxy.app/play/) · [Hackathon entry](https://hackathon.parano1d.org/projects/noid-gravity-a44bbc7b) · [X](https://x.com/NoidGalaxy) · [Project logo](docs/logo.png)
 
-Fly six kilometres from Haven to the Amethyst asteroid. Dodge moving debris, match an extraction arc that reverses at half cargo, then bring the crystals home before time runs out.
+**Universe Expansion · playable branch preview** — Choose Frostline, Amethyst or Ember. Track individual crystals from the chase camera, manage laser heat and bring four samples home. Virtual materials persist locally after docking. The public site may still run the earlier build.
 
 **Parano1d Global Hackathon · Gaming & NFTs**
 
@@ -41,7 +41,7 @@ Download the HTML above (use **Download raw file** if GitHub opens a preview) an
 
 1. Choose **Launch flight** for the direct route, or press **M** to detour through Caldera for repairs or Echo for 35 extra seconds.
 2. Guidance points you toward your destination. Use **Q / E** to dodge sideways, **Shift** to boost and **Space** to brake. Press **F** for manual flight.
-3. Tap **A / D** to follow the extraction arc. Reverse direction at 50% cargo. Return to Haven and slow below 51 m/s within 75 m of the station.
+3. Hold the pointer on a marked crystal, or select with **R** and hold **X**. Release to cool. Gold seams give triple yield. After four samples, slow below 51 m/s within 75 m of Haven.
 
 The [trailer](docs/odyssey-trailer.mp4) mixes gameplay with scripted camera shots rendered using the game engine. Some shots use a simplified flight display. The [Odyssey guide](odyssey/README.md) covers controls, dependencies and tests.
 

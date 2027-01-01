@@ -21,12 +21,12 @@ import {
   dustCloud,
 } from "./art.js";
 import { colors } from "./ship.js";
-import { flightRadio, orbitCommand } from "./flight-radio.js";
+import { cutter, fields, cut } from "./prospect.js";
+import { flightRadio } from "./flight-radio.js";
 import { VoiceRadio } from "./voice-radio.js";
 import voiceBank from "./voice-bank.json";
 import {
   origin,
-  dest,
   rift,
   sites,
   field,
@@ -85,8 +85,35 @@ const dock = haven(world, 58),
 dock.base.position.copy(origin);
 relay.base.position.copy(sites[2].p);
 echo.base.position.copy(sites[3].p);
-const core = deposit(world, 82);
-core.position.copy(dest);
+const deposits = {};
+for(const id of [1,5,6]){
+  const f=fields[id], rock=deposit(world,82);
+  rock.position.copy(sites[id].p);
+  const tips=rock.children.filter(x=>x.isGroup);
+  tips.forEach((tip,i)=>{
+    for(const part of tip.children){
+      part.material=part.material.clone();
+      part.material.color.set(f.color);
+      if(part.material.emissive) part.material.emissive.set(f.color).multiplyScalar(part===tip.children[1]?.72:.23);
+    }
+  });
+  for(const child of rock.children) if(child.isLight || child.isSprite) child.color?.set(f.color) || child.material.color.set(f.color);
+  deposits[id]={rock,tips};
+  if(id!==1){
+    const rand=rng(155+id), xyz=[];
+    for(let j=0;j<3900;j++){
+      const a=rand()*tau, d=470+rand()**2*540;
+      xyz.push(d*Math.cos(a), (rand()-.5)*75,d*Math.sin(a));
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+    const ring=new T.Points(geometry,new T.PointsMaterial({color:f.color,size:2.2,opacity:.66,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+    world.add(ring);
+    ring.position.copy(rock.position);
+    ring.rotation.set(.4,0,id===5?.48:-.55,"ZXY");
+    deposits[id].ring=ring;
+  }
+}
 const ice = plumes(world),
   belt = rocks(world, 490),
   debris = rocks(deck, 160),
@@ -129,7 +156,7 @@ let width,
   engine,
   S,
   navId = 1,
-  best = {};
+  best = {}, stores = {};
 const echoVoice = new VoiceRadio({
   synth: globalThis.speechSynthesis,
   Utterance: globalThis.SpeechSynthesisUtterance,
@@ -145,7 +172,7 @@ try {
   const state = JSON.parse(localStorage.getItem("noid-odyssey-1"));
   if (state) {
     paint = colors[state.paint] ? state.paint : 0;
-    best = state.best || {};
+    best = state.best || {}; stores = state.stores || {};
     hard = state.hard === true;
     echoVoice.setEnabled(state.echoVoice !== false);
   }
@@ -154,7 +181,7 @@ function save() {
   try {
     localStorage.setItem(
       "noid-odyssey-1",
-      JSON.stringify({ paint, best, hard, echoVoice: echoVoice.enabled }),
+      JSON.stringify({ paint, best, stores, hard, echoVoice: echoVoice.enabled }),
     );
   } catch {}
 }
@@ -282,7 +309,7 @@ setTimeout(() => {
 }, 480);
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const rad = 167;
+
 let cue = "",
   until = 0,
   lastPilot = 0;
@@ -326,6 +353,7 @@ function sound() {
   if (engine) engine.gain.value = 0;
 }
 function clearInput() {
+  if(S){S.aimPoint=null; S.laserPointer=null;}
   for (const k in keys) delete keys[k];
   joystick.down = false;
   joystick.x = joystick.y = 0;
@@ -352,19 +380,19 @@ function setUI() {
     ? "Vesper <br><em>MK II</em>"
     : "Nadir <br><em>Passage</em>";
   $("story").textContent = bay
-    ? "Drag to inspect your ship. Pick a finish for the hull, running lights and engine exhaust."
-    : "Cross the debris belts, mine the Amethyst core and make it back to Haven. The shortest route runs past a black hole.";
+    ? "Haven stores · "+inventory()
+    : "Choose a deposit on the map. Cut four crystals with your laser, then bring them back to Haven. Watch the heat.";
   $("launch").innerHTML =
     (bay ? "Flight deck" : "Launch flight") + " " + svg("arrow");
   $("eyebrow").textContent = bay
     ? "Hangar   /   Interceptor"
     : "Odyssey   /   3D Expedition";
   $("sig").textContent = bay ? "Hull finish" : "Vesper  /  MK II";
-  $("align").textContent = S?.orbit ? "Leave" : "Align";
+  $("align").textContent = "Align";
   const coarse = matchMedia("(pointer:coarse)").matches;
-  $("turbo").textContent = S?.orbit ? "Right" : "Boost";
-  $("brake").textContent = S?.orbit ? "Left" : "Brake";
-  $("mapKey").hidden = !!S?.orbit;
+  $("turbo").textContent = "Boost";
+  $("brake").textContent = "Brake";
+  $("mapKey").hidden = false;
   if (coarse) $("legend").hidden = true;
 }
 function menu(m = "deck") {
@@ -404,9 +432,9 @@ function launch() {
     hp: hard ? 3 : 5,
     inv: 0,
     age: 0,
-    limit: hard ? 195 : 290,
+    limit: hard ? 230 : 330,
     ore: 0,
-    orbit: false,
+    tool:cutter(), focus:null, samples:[], options:[],
     guide: true,
     target: navId,
     visited: [false, false, false, false],
@@ -421,7 +449,7 @@ function launch() {
     boost: false,
     warp: 0,
     rockTime: 0,
-    orbitCooldown: 0,
+
     roll: 0,
   };
   lastPilot = -10;
@@ -438,7 +466,7 @@ function targetSite() {
   return sites[S.target];
 }
 function aim() {
-  if (S && !S.orbit) {
+  if (S) {
     S.guide = !S.guide;
     note(
       S.guide
@@ -447,74 +475,6 @@ function aim() {
       1.6,
     );
   }
-}
-function startOrbit() {
-  const s = S;
-  s.orbit = true;
-  s.v.set(0, 0, 0);
-  s.angle = Math.atan2(s.p.z - dest.z, s.p.x - dest.x);
-  s.arrival = s.p.clone();
-  s.track = s.angle + 0.03;
-  s.rate = 0;
-  s.orbitTime = 0;
-  s.engaged = false;
-  s.gear = s.ore >= 0.5 ? -1 : 1;
-  s.boost = false;
-  s.span = hard ? 0.35 : 0.53;
-  s.err = 0;
-
-  clearInput();
-  setUI();
-  radio("orbit");
-  chime(320, 0.54, 0.045, 1080);
-}
-function leaveOrbit(full = false) {
-  const s = S;
-  if (s.departure) return;
-  // Exit on the Haven-facing limb. Interpolate the orbit, never cut through rock.
-  const delta = wrap(2.04 - s.angle);
-  s.departure = {
-    from: s.angle,
-    delta,
-    t: 0,
-    duration: 1 + Math.abs(delta) * 0.56,
-    full,
-  };
-  s.engaged = false;
-  clearInput();
-  note(full ? "Hold full   ·   Breaking orbit" : "Leaving orbit", 1.5);
-  if (full) {
-    chime(278, 0.75, 0.09, 1450);
-    burst(s.p, 0xbb83ff, 42);
-  }
-}
-function departStep(dt) {
-  const s = S,
-    exit = s.departure;
-  exit.t += dt;
-  const f = clamp(exit.t / exit.duration);
-  s.angle = exit.from + exit.delta * f * f * (3 - 2 * f);
-  s.p.set(
-    dest.x + rad * Math.cos(s.angle),
-    dest.y,
-    dest.z + rad * Math.sin(s.angle),
-  );
-  if (f < 1) return;
-  s.orbit = false;
-  s.orbitCooldown = 4;
-  s.departure = null;
-  s.yaw = pi;
-  s.pitch = 0;
-  s.bank = 0;
-  s.throttle = exit.full ? 84 : 38;
-  s.v.set(0, 0, 18);
-  s.target = exit.full ? 0 : 1;
-  s.guide = true;
-  lastPilot = -1;
-  clearInput();
-  setUI();
-  if (exit.full) radio("returning");
-  else radio("resume");
 }
 function burst(p, col, count = 14) {
   for (let i = 0; i < count; i++)
@@ -535,45 +495,67 @@ function damage(point, msg) {
   radio("hit", { reason: msg, hull: S.hp }, 2.6);
   if (S.hp <= 0) finish(false, "Hull breached");
 }
-function orbitStep(dt) {
-  const s = S;
-  if (s.departure) return departStep(dt);
-  s.orbitTime += dt;
-  let i =
-    +(keys.KeyD || keys.ArrowRight || false) -
-    +(keys.KeyA || keys.ArrowLeft || false);
-  if (joystick.down) i = clamp(joystick.x * 2, -1, 1);
-  const speed = hard ? 0.76 : 0.54;
-  s.rate +=
-    (i * speed * (hard ? 1.64 : 1.52) - s.rate) * (1 - Math.exp(-dt * 6.5));
-  s.angle += s.rate * dt;
-  s.track +=
-    s.gear *
-    speed *
-    (1 + 0.21 * Math.sin(s.orbitTime * 1.28)) *
-    dt *
-    clamp((s.orbitTime - 1) * 1.5);
-  s.err = wrap(s.track - s.angle);
-  s.span = hard ? 0.35 : 0.53;
-  s.engaged = s.orbitTime > 0.64 && Math.abs(s.err) < s.span;
-  const x = Math.cos(s.angle),
-    z = Math.sin(s.angle);
-  s.p
-    .set(dest.x + rad * x, dest.y, dest.z + rad * z)
-    .lerp(s.arrival, (1 - clamp(s.orbitTime / 0.8)) ** 2);
-  if (s.engaged) {
-    const was = s.ore;
-    s.ore = clamp(s.ore + dt / (hard ? 16 : 11));
-    if (was < 0.5 && s.ore >= 0.5) {
-      s.gear = -1;
-      chime(740, 0.32, 0.08, 240);
-      radio("reversal");
+function inventory(){
+  return Object.values(fields).map(({mineral})=>mineral+" "+(Number(stores[mineral])||0)).join(" · ");
+}
+function miningStep(s,dt){
+  const f=fields[s.target], site=targetSite(), tool=s.tool;
+  const distance=s.p.distanceTo(site.p);
+  const near=f && distance<=385 && s.ore<1 && dir.dot(tmp.subVectors(site.p,s.p).normalize())>.81;
+  s.samples=s.samples.filter(a=>s.age-a.at<.68);
+  s.focus=null;
+  s.options.length=0;
+  if(near){
+    const {rock,tips}=deposits[s.target];
+    rock.rotation.set(0,s.age*f.spin,s.age*.046);
+    rock.updateMatrixWorld(true);
+    const eye=s.p.clone().sub(site.p).normalize();
+    for(let i=0;i<tips.length;i++){
+      const id=s.target+"-"+i, tip=tips[i];
+      const node=tool.veins[id]??={rich:i%3===1,progress:0};
+      if(node.spent)continue;
+      const point=new V(0,.94,0).applyMatrix4(tip.matrixWorld);
+      const facing=point.clone().sub(site.p).normalize().dot(eye);
+      if(facing<.51)continue;
+      const q=project(point);
+      const delta=s.aimPoint ? Math.hypot(q.x-s.aimPoint.x,q.y-s.aimPoint.y) : 0;
+      s.options.push({id,node,point,q,delta,facing});
     }
-    if (Math.floor(was * 8) < Math.floor(s.ore * 8)) {
-      chime(440 + s.ore * 440, 0.23, 0.053);
-      burst(tmp.copy(s.p).lerp(dest, 0.52), 0xaa8fff, 8);
+    const list=s.options;
+    if(list.length){
+      if(s.aimPoint) {
+        list.sort((a,b)=>a.delta-b.delta);
+        s.focus=list[0];
+      } else {
+        const ix=list.findIndex(a=>a.id===s.selected);
+        s.focus=ix<0?list.reduce((a,b)=>a.facing>b.facing?a:b):list[(ix+Number(!!s.nextTip))%list.length];
+      }
+      s.nextTip=false;
+      s.selected=s.focus.id;
     }
-    if (s.ore >= 1) leaveOrbit(true);
+  }
+  const aim=s.focus;
+  const held=s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : keys.KeyX;
+  const result=cut(tool,held && aim?.node,f,dt,hard);
+  if(result==="trip"){
+    note("Thermal lockout · Current cut lost",2);
+    chime(300,.4,.06,60);
+  }
+  if(result==="break"){
+    const item=tool.cargo.at(-1);
+    s.samples.push({p:aim.point,at:s.age,color:site.col});
+    burst(aim.point,f.color,28);
+    chime(460,.33,.05,1180);
+    note("+"+item.units+" "+item.name+" · "+tool.cargo.length+"/4 loaded",1.35);
+    s.ore=tool.cargo.length/4;
+    s.focus=null;
+    if(s.ore===1){
+      s.target=0;
+      s.guide=true;
+      lastPilot=-10;
+      clearInput();
+      radio("returning");
+    }
   }
 }
 function step(dt) {
@@ -581,13 +563,13 @@ function step(dt) {
   s.age += dt;
   s.inv = Math.max(0, s.inv - dt);
   s.hit = Math.max(0, s.hit - dt * 2.7);
-  s.orbitCooldown -= dt;
+
   if (s.age > s.limit) return finish(false, "Flight time expired");
   if (!s.lowTimeSpoken && s.limit - s.age <= 30) {
     s.lowTimeSpoken = true;
     radio("lowTime");
   }
-  if (s.orbit) return orbitStep(dt);
+
   const to = tmp.subVectors(targetSite().p, s.p),
     dist = to.length();
   const yawTarget = Math.atan2(to.x, -to.z),
@@ -622,10 +604,10 @@ function step(dt) {
     s.fuel +
       dt * (s.boost ? -0.16 : keys.ShiftLeft || keys.ShiftRight ? 0 : 0.064),
   );
-  const safe = s.guide && dist < 283;
+  const safe = s.guide && dist < 460;
   let speed = brake ? 0 : s.boost ? 191 : s.throttle * (s.ore >= 1 ? 0.94 : 1);
   if (safe && !s.boost)
-    speed = Math.min(speed, clamp((dist - 40) * 0.58, 22, 116));
+    speed = Math.min(speed, fields[s.target] ? clamp((dist - 258)*.62,0,116) : clamp((dist - 40) * .58, 22,116));
   const strafe = Number(!!keys.KeyE) - Number(!!keys.KeyQ);
   vec
     .copy(dir)
@@ -636,15 +618,17 @@ function step(dt) {
   s.p.addScaledVector(s.v, dt);
   if (s.p.distanceTo(rift) < 153)
     return finish(false, "Lost beyond the horizon");
-  if (s.p.distanceTo(dest) < 226 && s.ore < 1 && s.orbitCooldown <= 0)
-    return startOrbit();
-  if (s.p.distanceTo(dest) < 126) {
-    vec.subVectors(s.p, dest).normalize();
-    s.p.copy(dest).addScaledVector(vec, 127);
-    s.v.addScaledVector(vec, 65);
-    damage(s.p, "Core impact");
-    if (modal) return;
+  for(const id of [1,5,6]){
+    const center=sites[id].p;
+    if(s.p.distanceTo(center)<137){
+      vec.subVectors(s.p,center).normalize();
+      s.p.copy(center).addScaledVector(vec,138);
+      s.v.addScaledVector(vec,Math.max(0,35-s.v.dot(vec)));
+      damage(s.p,"Core impact");
+      if(modal)return;
+    }
   }
+  miningStep(s,dt);
   if (s.ore >= 1 && s.p.distanceTo(origin) < 75) {
     if (s.v.length() < 51) return finish(true, "Safe return");
     note("Too fast   ·   Brake to dock", 1);
@@ -722,8 +706,8 @@ function update(dt) {
   if (!S.trace.length || S.p.distanceTo(S.trace.at(-1)) > 65)
     S.trace.push(S.p.clone());
   if (engine && audio) {
-    engine.gain.value = S.orbit ? 0.012 : 0.01 + (0.025 * S.v.length()) / 148;
-    engine.node.frequency.value = 47 + S.v.length() * 0.37;
+    engine.gain.value = S.tool.firing ? 0.034 : 0.01 + (0.025 * S.v.length()) / 148;
+    engine.node.frequency.value = S.tool.firing ? 158+S.tool.heat*110 : 47 + S.v.length() * 0.37;
   }
 }
 const mint = "#84ffde",
@@ -865,64 +849,57 @@ function radar() {
   c.restore();
 }
 const ringPoint = new V();
-function orbitUI() {
-  const s = S;
-  if (s.departure || s.orbitTime < 0.48) return;
-  const projectArc = (a, b, col, w) => {
-    c.beginPath();
-    for (let j = 0; j <= 96; j++) {
-      const h = a + ((b - a) * j) / 96,
-        q = project(
-          ringPoint.set(
-            dest.x + rad * Math.cos(h),
-            dest.y,
-            dest.z + rad * Math.sin(h),
-          ),
-        );
-      c.lineTo(q.x, q.y);
+function drawCut(s,touch){
+  for(const a of s.options) a.q=project(a.point);
+  for(const a of s.samples){
+    const k=clamp((s.age-a.at)/.68);
+    const q=project(a.p.clone().lerp(s.p,k*k));
+    if(!q.behind){
+      circle(q.x,q.y,8,a.color);
+      circle(q.x,q.y,4,"white");
     }
-    c.strokeStyle = col;
-    c.lineWidth = w;
-    c.stroke();
-  };
-  c.setLineDash([2, 6]);
-  projectArc(0, tau, "#b6c7ffae", 1.6);
-  c.setLineDash([]);
-  c.lineCap = "round";
-  projectArc(
-    s.track - s.span,
-    s.track + s.span,
-    "#55ffb646",
-    portrait ? 24 : 38,
-  );
-  projectArc(s.track - s.span, s.track + s.span, mint, 3);
-  const q = project(s.p),
-    target = project(dest);
-  if (s.engaged) {
-    c.globalCompositeOperation = "lighter";
-    for (let w of [12, 4, 1.7])
-      line(
-        q.x,
-        q.y,
-        q.x * 0.41 + target.x * 0.59,
-        q.y * 0.41 + target.y * 0.59,
-        w === 12 ? "#9943ff47" : w === 4 ? "#ce74fff1" : "#ffffff",
-        w,
-      );
-    for (let j = 0; j < 30; j++) {
-      let f = 0.58 * ((j / 30 + 1 - ((time * 0.68) % 1)) % 1);
-      circle(
-        q.x * (1 - f) + target.x * f + Math.sin(j * 7) * 6,
-        q.y * (1 - f) + target.y * f + Math.cos(j * 4) * 5,
-        1.4,
-        "#edcbff",
-      );
-    }
-    c.globalCompositeOperation = "source-over";
   }
-  circle(q.x, q.y, portrait ? 18 : 26, s.engaged ? mint : amber, 1.4);
-  const command = orbitCommand(s.err, matchMedia("(pointer:coarse)").matches);
-  badge(command, width * 0.5, height * 0.49, s.engaged ? mint : amber);
+  const focus=s.focus;
+  if(!focus) {
+    if(s.ore>0 && s.ore<1) label(s.tool.cargo.length+"/4 samples",width/2,height*.154,mint,14);
+    return;
+  }
+  c.save();
+  const tool=s.tool;
+  for(const a of s.options){
+    if(a.q.behind)continue;
+    const {x,y}=a.q, col=a.node.rich?"#ffcb6c":mint;
+    const r=a===focus ? 14 : 8;
+    c.globalAlpha=a===focus?1:.8;
+    for(const i of [-1,1])for(const j of [-1,1]){
+      line(x+i*r,y+j*r,x+i*r*.46,y+j*r,col,2);
+      line(x+i*r,y+j*r,x+i*r,y+j*r*.46,col,2);
+    }
+    if(a.node.progress)line(x-r,y+r+5,x-r+2*r*a.node.progress,y+r+5,col,3);
+  }
+  c.globalAlpha=1;
+  if(tool.firing&&!focus.q.behind){
+    const {x,y}=focus.q;
+    c.globalCompositeOperation="lighter";
+    c.shadowBlur=13;
+    c.shadowColor=tool.heat>.7?amber:mint;
+    for(const i of [-1,1]){
+      const start=project(s.p.clone().addScaledVector(lateral,3.3*i).addScaledVector(dir,2));
+      line(start.x,start.y,x,y,c.shadowColor,3);
+      line(start.x,start.y,x,y,"white",1);
+    }
+    circle(x,y,5+3*Math.sin(s.age*63),"white");
+    for(let i=0;i<12;i++){
+      const r=(s.age*92+i*7)%36;
+      circle(x+r*Math.cos(i*41),y+r*Math.sin(i*41),1.45,amber);
+    }
+  }
+  c.restore();
+  const command=$("cutCommand");
+  command.hidden=false;
+  const state=tool.trip?"COOLING":tool.heat>.74?"RELEASE TO COOL":focus.node.rich?"RICH ×3":"STANDARD ×1";
+  command.textContent=tool.cargo.length+"/4  ·  "+state+"  ·  "+Math.floor(focus.node.progress*100)+"%";
+  $("hint").textContent=touch?"Hold a crystal to cut · Release to cool":"Hold crystal to cut   /   R select · X laser   /   Release to cool";
 }
 function hud() {
   const s = S,
@@ -930,51 +907,25 @@ function hud() {
     d = s.p.distanceTo(t.p),
     elapsed = s.limit - s.age;
   c.save();
-  $("stage").textContent = s.orbit
-    ? "02  /  ORBITAL EXTRACTION"
-    : s.ore === 1
-      ? "03  /  RETURN TO HAVEN"
-      : "01  /  NADIR PASSAGE";
-  $("goal").textContent = s.orbit
-    ? (s.departure
-        ? "Leaving orbit"
-        : s.engaged
-          ? "Beam locked"
-          : "Find the mint arc") +
-      "   ·   " +
-      Math.floor(s.ore * 100) +
-      "% cargo"
-    : t.name + "   ·   " + fmt(d) + "   /   " + clock(elapsed);
+  $("stage").textContent = s.focus ? "02  /  LASER EXTRACTION" : s.ore===1 ? "03  /  RETURN TO HAVEN" : "01  /  NADIR PASSAGE";
+  $("goal").textContent = (s.focus ? fields[s.target].mineral : t.name) + "   ·   " + fmt(d) + "   /   " + clock(elapsed);
   $("goal").style.color = elapsed < 30 ? "#ff9874" : "white";
-  $("speed").textContent = s.orbit
-    ? Math.floor(s.ore * 100)
-    : Math.round(s.v.length());
-  $("unit").textContent = s.orbit ? "% cargo" : "m/s";
+  $("speed").textContent = Math.round(s.v.length());
+  $("unit").textContent = "m/s";
   $("status").textContent =
     (hard ? "Expert  ·  " : "") + "Hull " + s.hp + "/" + (hard ? 3 : 5);
   if ($("life").childElementCount !== s.hp)
     $("life").innerHTML = "<i></i>".repeat(Math.max(0, s.hp));
   $("fuel").firstElementChild.style.width =
-    (s.orbit ? s.ore : s.fuel) * 100 + "%";
-  $("energy").textContent = s.orbit
-    ? clock(elapsed) + " left"
-    : Math.floor(s.fuel * 100) + "% boost";
+    (s.focus ? s.tool.heat : s.fuel) * 100 + "%";
+  $("fuel").firstElementChild.style.background=s.focus && s.tool.heat>.72 ? amber : mint;
+  $("energy").textContent = s.focus ? Math.floor(s.tool.heat*100)+"% heat" : Math.floor(s.fuel*100)+"% boost";
   const touch = matchMedia("(pointer:coarse)").matches;
   let msg = until > time ? cue : "";
-  if (s.orbit) {
-    orbitUI();
-    $("hint").textContent = touch
-      ? "Use Left / Right to follow the arc"
-      : "A / D · Match the arc / X Leave";
-    if (!s.departure && s.orbitTime > 0.48) {
-      const command = orbitCommand(s.err, touch);
-      if ($("orbitCommand").textContent !== command) $("orbitCommand").textContent = command;
-      $("orbitCommand").hidden = false;
-    } else $("orbitCommand").hidden = true;
-  } else {
-    $("orbitCommand").hidden = true;
+  {
+    $("cutCommand").hidden=true;
     if (s.p.distanceTo(rift) < 680) marker(sites[4], false);
-    marker(t, true);
+    if(!s.focus) marker(t, true);
     if (s.warning) {
       const h = project(s.warning.p);
       if (!h.behind) {
@@ -1014,6 +965,7 @@ function hud() {
     if (s.throttle < 5) hint = "W to accelerate   ·   Shift to boost";
     $("hint").textContent = hint;
   }
+  drawCut(s,touch);
   if (joystick.down) {
     circle(joystick.u, joystick.v, 52, "#b1f4ff88", 1.5);
     circle(
@@ -1091,47 +1043,26 @@ function renderFlight(dt) {
   if (!s) return;
   const t = s.age;
   s.warp += (Number(s.boost) - s.warp) * (1 - Math.exp(-dt * 6));
-  core.rotation.y = t * 0.137;
-  core.rotation.z = t * 0.07;
+  for(const [id,{rock,ring,tips}] of Object.entries(deposits)){
+    rock.rotation.set(0,t*fields[id].spin,t*.046);
+    if(ring) ring.rotation.y=t*.028;
+    for(let i=0;i<tips.length;i++){
+      const tip=tips[i], vein=s.tool.veins[id+"-"+i];
+      tip.visible=!vein?.spent;
+      const hot=vein?.progress || 0;
+      tip.children[1].material.emissiveIntensity=1+hot*3;
+      tip.children[0].material.emissiveIntensity=1+hot;
+    }
+  }
   for (const base of [dock, relay, echo]) base.tick(t);
   pod.position.copy(s.p);
   pod.scale.setScalar(1);
   ships[paint].userData.fire(
     time,
-    s.orbit ? 0.16 : s.boost ? 1 : clamp(s.v.length() / 180, 0.08, 0.72),
+    s.boost ? 1 : clamp(s.v.length() / 180, 0.08, 0.72),
   );
-  streaks.visible = !s.orbit && s.warp > 0.03;
-  dust.visible = !s.orbit;
-  if (s.orbit) {
-    const f = s.departure
-      ? 1 - clamp((s.departure.t / s.departure.duration - 0.55) / 0.45)
-      : clamp(s.orbitTime / 0.98);
-    const blend = f * f * (3 - 2 * f);
-    camera.fov = 57 - 9 * blend;
-    const heading = s.departure ? new V(0, 0, 1) : dir;
-    camera.position.copy(s.p).addScaledVector(heading, -22);
-    camera.position.y += 7;
-    // Sweep around the core on departure to keep the camera off the vertical axis.
-    const swing = s.departure ? pi * clamp((1 - blend) * 1.35) : 0;
-    camera.position.lerp(
-      tmp
-        .set(Math.sin(swing) * 0.49, 1, Math.cos(swing) * 0.49)
-        .normalize()
-        .multiplyScalar((portrait ? 1 / camera.aspect : 1) * 590)
-        .add(dest),
-      blend,
-    );
-    const look = vec.copy(s.p).addScaledVector(heading, 5);
-    camera.lookAt(look.lerp(dest, blend));
-    const face = pi / 2 - s.angle;
-    pod.rotation.set(
-      0,
-      face + (s.departure ? wrap(pi - face) * (1 - blend) : 0),
-      0,
-      "YXZ",
-    );
-    pod.scale.setScalar(1 + 1.68 * blend);
-  } else {
+  streaks.visible = s.warp > 0.03;
+  {
     camera.fov = (portrait ? 68 : 57) + 9 * s.warp;
     dir.set(
       Math.sin(s.yaw) * Math.cos(s.pitch),
@@ -1229,13 +1160,17 @@ function pause() {
 }
 function help() {
   const content =
-    '<div id="helpList"><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Within 226 m of Amethyst the orbit engages. Tap A and D to follow the moving arc. Reverse at half cargo. X leaves orbit.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
+    '<div id="helpList"><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
   dialog("help", "Pilot handbook", "Flight controls", content, [
     ["Got it", closeModal],
   ]);
 }
 function finish(ok, reason) {
-  const id = hard ? "expert" : "standard";
+  const id = (hard ? "expert" : "standard")+"-veins-"+S.tool.cargo.map(a=>a.name).sort().join("-");
+  if(ok){
+    for(const {name,units} of S.tool.cargo) stores[name]=(Number(stores[name])||0)+units;
+    save();
+  }
   if (ok && (!best[id] || best[id] > S.age)) {
     best[id] = S.age;
     save();
@@ -1252,13 +1187,14 @@ function finish(ok, reason) {
   if (ok)
     text +=
       "<p>Best " +
-      id +
+      (hard ? "expert" : "standard") +
       " time &nbsp; " +
       best[id].toFixed(1) +
       " s</p><p><em>Galaxy Academy</em><br>In a real mining pool, a share confirms work that meets the pool target. This flight simulated extraction. It used no mining pool.</p>";
   else
     text +=
       "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
+  if(ok) text+="<p>Haven stores · "+inventory()+"</p>";
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
@@ -1286,13 +1222,13 @@ function finish(ok, reason) {
   if (!document.hidden) echoVoice.say(endEvent, endCaption);
 }
 function map() {
-  if (S?.orbit) return;
+
   let chosen = S ? S.target : navId;
   const reroute = (i) => {
     if (
       i === 4 ||
       (i === 0 && S?.ore !== 1) ||
-      (i === 1 && S?.ore === 1) ||
+      (fields[i] && S?.ore === 1) ||
       S?.visited[i]
     )
       return;
@@ -1301,7 +1237,7 @@ function map() {
   };
   function paintMap() {
     const g = $("chart").getContext("2d");
-    const at = (p) => [60 + (145 - p.z) * 0.149, 220 + p.x * 0.126];
+    const at = (p) => [75 + (145 - p.z) * 0.118, 227 + p.x * 0.056];
     g.clearRect(0, 0, 1040, 440);
     g.fillStyle = "#54608565";
     for (let x = 25; x < 1040; x += 45)
@@ -1407,7 +1343,7 @@ function map() {
       ["Back", closeModal],
     ],
   );
-  for (let i of [S?.ore === 1 ? 0 : 1, 2, 3]) {
+  for (let i of S?.ore === 1 ? [0,2,3] : [1,5,6,2,3]) {
     const b = document.createElement("button");
     b.value = i;
     b.textContent = sites[i].name + (S?.visited[i] ? " ✓" : "");
@@ -1491,7 +1427,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (k === "KeyP" || k === "Escape") return pause();
   if (k === "KeyF") return aim();
-  if (k === "KeyX" && S.orbit) return leaveOrbit();
+  if(k==="KeyR" && S.focus) S.nextTip=true;
   keys[k] = true;
 });
 window.addEventListener("keyup", (e) => delete keys[e.code]);
@@ -1507,6 +1443,12 @@ document.addEventListener("visibilitychange", () => {
 const surface = $("view");
 surface.onpointerdown = (e) => {
   if (modal || !e.isPrimary) return;
+  if(S?.focus) {
+    S.laserPointer=e.pointerId;
+    S.aimPoint={x:e.clientX,y:e.clientY};
+    surface.setPointerCapture(e.pointerId);
+    return;
+  }
   joystick.u = e.clientX;
   joystick.v = e.clientY;
   joystick.down = true;
@@ -1514,6 +1456,7 @@ surface.onpointerdown = (e) => {
 };
 surface.onpointermove = (e) => {
   if (!e.isPrimary) return;
+  if(S?.laserPointer===e.pointerId) S.aimPoint={x:e.clientX,y:e.clientY};
   pointerX = e.clientX / width - 0.5;
   pointerY = e.clientY / height - 0.5;
   if (joystick.down) {
@@ -1529,17 +1472,18 @@ surface.onpointercancel =
   surface.onlostpointercapture =
   surface.onpointerup =
     () => {
+      if(S){S.aimPoint=null; S.laserPointer=null;}
       joystick.down = false;
       joystick.x = joystick.y = 0;
     };
-for (let [id, flight, orbital] of [
-  ["turbo", "ShiftLeft", "KeyD"],
-  ["brake", "Space", "KeyA"],
+for (let [id, flight] of [
+  ["turbo", "ShiftLeft"],
+  ["brake", "Space"],
 ]) {
   let btn = $(id);
   btn.onpointerdown = (e) => {
     btn.setPointerCapture(e.pointerId);
-    keys[S.orbit ? orbital : flight] = true;
+    keys[flight] = true;
     btn.classList.add("down");
   };
   btn.onpointercancel =
@@ -1547,9 +1491,9 @@ for (let [id, flight, orbital] of [
     btn.onpointerup =
       () => {
         delete keys[flight];
-        delete keys[orbital];
+
         btn.classList.remove("down");
       };
 }
-$("align").onclick = () => (S.orbit ? leaveOrbit() : aim());
+$("align").onclick = () => aim();
 setUI();

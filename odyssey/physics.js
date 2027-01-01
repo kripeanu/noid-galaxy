@@ -9,7 +9,7 @@ export const sites = [
     name: "Amethyst",
     p: dest,
     col: "#dbadff",
-    desc: "Crystal deposit · orbital extraction",
+    desc: "Amethyst · moderate spin and heat",
   },
   {
     name: "Caldera",
@@ -25,6 +25,10 @@ export const sites = [
   },
   { name: "Nadir Rift", p: rift, col: "#ff8e70", desc: "Gravitational hazard" },
 ];
+sites.push(
+  {name:"Frostline",p:new V(-2980,390,-4330),col:"#70eaff",desc:"Titanium · slow spin, low heat"},
+  {name:"Ember",p:new V(2840,-380,-7220),col:"#ffb551",desc:"Iridium · fast spin, pulse the beam"},
+);
 export const sectors = [
   [0, 0, -1050, 620, 340, 450, 75],
   [-150, 85, -1920, 560, 320, 480, 62],
@@ -85,9 +89,9 @@ export function drift(rocks, dt) {
   for (const a of rocks) {
     pull(a.p, a.v, dt);
     a.p.addScaledVector(a.v, dt);
-    // Keep the ports and the mining orbit clear with a soft exclusion zone.
+    // Keep the ports and the mining approaches clear with a soft exclusion zone.
     for (let s of sites) {
-      let radius = (s.p === dest ? 284 : s.p === rift ? 145 : 132) + a.r;
+      let radius = ([dest,sites[5].p,sites[6].p].includes(s.p) ? 410 : s.p === rift ? 145 : 132) + a.r;
       if (a.p.distanceToSquared(s.p) > radius * radius) continue;
       vec.subVectors(a.p, s.p).normalize();
       a.p.copy(s.p).addScaledVector(vec, radius);
