@@ -273,7 +273,7 @@ function planet(p, r, style, x, y, z) {
   return globe;
 }
 // Displace each vertex using its unit direction so face boundaries stay closed.
-function rockShape(id, n) {
+export function rockShape(id, n) {
   const geo = new T.IcosahedronGeometry(1, n),
     v = geo.attributes.position,
     q = new V(),
@@ -300,7 +300,7 @@ function rockShape(id, n) {
   geo.computeVertexNormals();
   return geo;
 }
-const rockMat = new T.MeshStandardMaterial({
+export const rockMat = new T.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.92,
   metalness: 0.08,

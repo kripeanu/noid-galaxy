@@ -1,5 +1,15 @@
 # Development log
 
+## 1 January 2027 · Emerald Wake
+
+Developed with ChatGPT assistance on the Universe Expansion branch, following `5fc3c93`.
+
+- Rebuilt departure as a continuous sequence. Two clamps release, the platform drops, the ship lifts and the bay opens. Main thrust accelerates the ship over 165 m to the same velocity used at flight handoff. Web Audio effects and camera impulses follow the launch clock. Skip and reduced-motion support remain available.
+- Added a moving comet with a dust plume, ion tail and three drifting beacons. The new recovery mission uses alignment, range, speed and time on target. Docking reveals the recording, a Galaxy Academy note and a locally saved cosmetic reward.
+- Added state tests for departure and beacon recovery. Extended the offline fixed-step pilot to fly all three mining routes and the new contract. Added a separate Chromium launch, sound and camera check. Rendering was also inspected in software WebGL. Hardware performance and human difficulty still need playtesting.
+
+This is a separate preview. Extraction remains simulated. Galaxy Lab, pool access, wallets and ECHO voice technology are unchanged.
+
 ## 1 January 2027 · Haven Prime flight preview
 
 Added a real-time 3D station, a hand-drawn interpretation of the Parano1d mark, a skippable launch and three camera positions with ChatGPT assistance. The cockpit frame is a first pass. The side view is for sightseeing. Extraction still uses virtual resources.

@@ -13,6 +13,13 @@ window.runSeededMission = (seed, hardMode = false, route=1, preview=false) => {
   while (!modal && elapsed < S.limit + 1) {
     for (const key of ["KeyA", "KeyD", "KeyQ", "KeyE"]) delete keys[key];
     delete keys.KeyX;
+    if(S.pursuit && S.fragments<3){
+      keys.KeyX=true;
+      if(preview && S.age>preview){
+        render(0);
+        return {pos:S.p.toArray(),time:S.age,fragments:S.fragments};
+      }
+    }
     if (S.focus) {
       laser=true;
       if(S.tool.heat>.74) cooling=cooled=true;
@@ -46,3 +53,4 @@ window.runSeededMission = (seed, hardMode = false, route=1, preview=false) => {
   clearInput();
   return result;
 };
+window.seekBay=t=>{launchTime=t;frame(t*1000);};

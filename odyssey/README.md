@@ -4,11 +4,17 @@
 
 ## Haven Prime departure
 
-Launch from the rotating station in a six-second camera sequence. Space or Skip launch hands over control early. Reduced-motion preference skips the launch. The mission clock starts at handover. Press C or use the C button to cycle chase, cockpit and side views. Switch back from side view for laser targeting.
+The 11-second launch takes you from the cradle through the bay doors. Two releases, lift and main engine ignition drive the camera vibration and the synthesized motor sound. Space or Skip launch hands over control early. Reduced-motion preference skips the launch. The mission clock starts at handover. Press C or use the C button to cycle chase, cockpit and side views. Switch back from side view for laser targeting.
+
+## Emerald Wake
+
+Select **New mission / Emerald Wake** on the flight deck or choose it on the sector map before takeoff. This standalone contract follows a moving comet. Guidance tracks the next beacon. Dodge oncoming rocks with Q and E, release boost on approach, face the beacon in chase or cockpit view, and hold X (Scan on touch) for 2.4 seconds at 25–174 m and below 52 m/s. Breaking alignment drains partial progress. Press M for the current objective.
+
+Decode all three and dock at Haven to read the rest of the story in the flight report. The reward is cosmetic. Once saved in this browser, emerald engine trails appear above 44 m/s on subsequent flights. The comet and its two tails use a compressed, fictional trajectory.
 
 ## Play
 
-Open the built `NOID-Galaxy-Odyssey.html` in a desktop browser with WebGL 2 and hardware acceleration. Chrome or Edge is recommended. Assets and engine code are embedded. There is no server, wallet, pool connection or cryptocurrency mining. The game tries to store paint, difficulty and best times in browser local storage. Turn on audio with the speaker button.
+Open the built `NOID-Galaxy-Odyssey.html` in a desktop browser with WebGL 2 and hardware acceleration. Chrome or Edge is recommended. Assets and engine code are embedded. There is no server, wallet, pool connection or cryptocurrency mining. The game tries to store paint, difficulty and best times in browser local storage. The speaker button toggles music and effects, which start on launch by default.
 
 - Start with **Launch flight**, or open **Sector map** and choose a waypoint first. **Hangar** lets you inspect the Vesper MK II and select its finish.
 - Guidance turns the ship toward the selected destination and slows down on approach. It leaves collision avoidance to the pilot. The orange warning marks a predicted near encounter. Slide sideways early.
@@ -44,7 +50,9 @@ Open the resulting `NOID-Galaxy-Odyssey.html`. The file `index.html` is the inpu
 
 Install Python Playwright and Chromium, then run `python verify.py` here. Set `CHROME` to an existing Chromium executable if needed. The check opens the packaged game offline and exercises the hangar, Expert mode, navigation, boost, manual flight and pause. It also checks the ECHO launch caption and confirms the normal build contains no mission-test hook. It reports browser errors or attempted HTTP requests.
 
-For a repeatable full-route acceptance test, run `python verify_mission.py`. It builds a temporary test-only HTML with a fixed-step pilot using the same controls and physics, checks cutting and cooling on each route, return and docking, and verifies the saved best time. It is not a real-time rendering or human playtest. The normal build has no test hook.
+For a repeatable full-route acceptance test, run `python verify_mission.py`. It builds a temporary test-only HTML with a fixed-step pilot using the same controls and physics, checks cutting and cooling at each deposit, all three beacon scans on the comet route, return, docking and persistence. It is not a real-time rendering or human playtest. The normal build has no test hook.
+
+Run `python verify_launch.py` for an offline launch check. It steps the shipped UI in Chromium, measures engine output with the music muted, pauses, resumes and cycles all three cameras. It skips WebGL draw calls, so check the visuals separately.
 
 ## ECHO flight computer (January 2027)
 

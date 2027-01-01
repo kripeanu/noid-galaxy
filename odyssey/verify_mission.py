@@ -15,19 +15,28 @@ def check(browser, path, route):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("request", lambda req: errors.append(req.url)
             if req.url.startswith(("http:", "https:")) else None)
+    # The fixed-step pilot advances simulation itself. Avoid racing the animation loop.
+    page.add_init_script("window.requestAnimationFrame = () => 0")
     page.goto(path.as_uri())
-    page.wait_for_function("typeof window.runSeededMission === 'function'")
+    page.wait_for_function("typeof window.runSeededMission === 'function'", polling=100)
     result = page.evaluate(f"window.runSeededMission(17,false,{route})")
     print(json.dumps(result, indent=2))
-    assert result["seed"] == 17 and result["laser"] and result["cooled"] and result["full"]
+    assert result["seed"] == 17 and result["full"]
+    if route == 7:
+        assert result["persisted"]["stores"]["Emerald"] == 1
+        assert "Emerald engine trails unlocked" in result["content"]
+        assert not result["laser"]
+    else:
+        assert result["laser"] and result["cooled"]
     assert result["heading"] == "Safe return" and result["category"] == "Cargo delivered"
     assert result["cargo"] == 1 and result["hp"] > 0
     assert abs(result["persisted"]["best"][next(iter(result["persisted"]["best"]))] - result["age"]) < 0.001
-    assert "This flight simulated extraction" in result["content"]
-    assert result["persisted"]["stores"][{1:"Amethyst",5:"Titanium",6:"Iridium"}[route]] >= 4
-    assert any("ECHO · Hold full" in line for line in result["events"])
+    if route != 7:
+        assert "This flight simulated extraction" in result["content"]
+        assert result["persisted"]["stores"][{1:"Amethyst",5:"Titanium",6:"Iridium"}[route]] >= 4
+        assert any("ECHO · Hold full" in line for line in result["events"])
     assert not errors, errors
-    print("Full seeded mission, laser cooling, docking and saved time passed.")
+    print("Seeded mission, docking and persistence passed.")
     page.close()
 
 
@@ -41,7 +50,7 @@ if __name__ == "__main__":
                                         args=["--use-gl=angle", "--use-angle=swiftshader",
                                               "--enable-unsafe-swiftshader"])
             try:
-                for route in (1,5,6):
+                for route in (1,5,6,7):
                     check(browser, path, route)
             finally:
                 browser.close()

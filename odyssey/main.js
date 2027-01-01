@@ -1,3 +1,6 @@
+import {launchState,fade,duration,cometId,track,signal,recover} from "./expedition.js";
+import {bayGear,driveSound} from "./ignition.js";
+import {createComet,aurora} from "./wake.js";
 import {havenPrime,canopy} from "./haven-prime.js";
 import * as T from "three";
 import {
@@ -86,6 +89,9 @@ const dock = havenPrime(world),
   relay = haven(world, 38, 0xffaa58),
   echo = haven(world, 36, 0x54aaff);
 dock.base.position.copy(origin);
+const gear=bayGear(dock.base), comet=createComet(world), ribbons=aurora(world);
+track(0,0,signal.p);
+const chartSites=[...sites,signal];
 relay.base.position.copy(sites[2].p);
 echo.base.position.copy(sites[3].p);
 const deposits = {};
@@ -154,7 +160,8 @@ let width,
   pointerX = 0,
   pointerY = 0,
   time = 0,
-  audio = false,
+  audio = true,
+  drive,
   ac,
   engine,
   S,
@@ -295,12 +302,15 @@ function changeCamera(){
   note("Camera · "+views[pov]+"   /   C",1.5);
 }
 function clearBay(){
+  if(!S||!launchTime)return;
+  S.v.z=-launchState(duration).v;
   launchTime=0;
   S.p.set(0,0,0);
   clearInput();
   $("skip").hidden=true;
   $("hud").hidden=false;
-  radio("launch",{destination:sites[S.target].name},4);
+  if(S.pursuit)note("Emerald Wake   /   Intercept the first signal",4);
+  else radio("launch",{destination:sites[S.target].name},4);
 }
 $("skip").onclick=clearBay;
 $("pov").onclick=changeCamera;
@@ -318,31 +328,50 @@ function establish(){
   dust.visible=streaks.visible=false;
 }
 function takeOff(){
-  const t=launchTime, f=clamp(t/6);
-  const k=clamp((t-1.1)/2.3), ease=k*k*(3-2*k);
-  const z=165*(1-f*f);
-  pod.position.set(0,0,z);
-  pod.rotation.set(0,0,0);
+  const t=launchTime, state=launchState(t), {y,z,power,shake}=state;
+  pod.position.set(0,y,z);
+  pod.rotation.set(-.026*state.lift*(1-fade(4,6,t)),0,.009*Math.sin(4*t)*state.lift*(1-state.power));
   pod.scale.setScalar(1);
-  ships[paint].userData.fire(time,.1+.85*f);
-  const angle=(1-ease)*2.04;
-  const radius=portrait?29:22;
-  camera.position.set(Math.sin(angle)*Math.min(radius,16),5+ease*1.82,z+Math.cos(angle)*radius);
-  camera.lookAt(0,2*ease,z-ease*56);
-  camera.fov=portrait?68:57;
+  ships[paint].userData.fire(time,power);
+  const chase=fade(.45,5.65,t), angle=(1-chase)*2.16;
+  const radius=(portrait?29:22)+5*fade(5,8.7,t)*(1-fade(9,11,t));
+  const lift=fade(0,4,t), forward=fade(4.2,10.9,t);
+  camera.position.set(16*Math.sin(angle),
+    y+3.2+lift*(radius*.31-3.2),
+    z+Math.cos(angle)*radius);
+  camera.lookAt(0,y+2*forward,z-forward*56);
+  camera.fov=(portrait?68:57)-8*(1-chase)+7*fade(5.6,9,t)*(1-fade(9,11,t));
+  const impulse=shake;
+  camera.rotateX(.0038*impulse*(Math.sin(53*t)+.48*Math.sin(87*t)));
+  camera.rotateY(.0026*impulse*Math.sin(71*t+.7));
+  camera.rotateZ(.004*impulse*Math.sin(37*t));
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   dust.visible=streaks.visible=false;
   belt(S.rocks,camera,0);
   ice(S.rocks,camera,0);
   giant.userData.tick(camera,0);
-  label("HAVEN PRIME    /    BAY  01",width*.5,height*.83,mint,14);
+  const bars=height*.07*(1-fade(8.9,10.9,t));
+  c.fillStyle="#02040a";
+  c.fillRect(0,0,width,bars);c.fillRect(0,height-bars,width,bars);
+  const phase=t<1.12?"Reactor online":t<2.05?"Releasing clamps":t<4.65?"Vertical lift":t<4.9?"Hover stable":t<6?"Launch clearance":t<9.1?"Main drive":"Leaving Haven";
+  c.save();
+  c.globalAlpha=1-fade(9.9,10.9,t);
+  const x=width*.5,Y=height*(portrait?.8:.855);
+  label("H A V E N   /   B A Y   0 1",x,Y-25,mint,11);
+  label(phase+"   ·   "+Math.round(state.v)+" m/s",x,Y,"white",17);
+  for(let i=0;i<30;i++)line(x-89+i*6,Y+17,x-85+i*6,Y+17,i<30*power?mint:"#53617c",3);
+  c.restore();
 }
 function render(dt) {
   c.clearRect(0, 0, width, height);
   const menu = mode === "deck" || mode === "bay";
   stationTime+=dt;
   dock.tick(stationTime);
+  gear(launchTime);
+  comet(S);
+  if(S && audio && drive && !document.hidden) drive.mix(launchTime,S.boost?1:.23+S.v.length()*.002,S.scanning);
+
   deck.visible = mode==="bay";
   world.visible = !deck.visible;
   cockpit.visible=false;
@@ -351,6 +380,7 @@ function render(dt) {
   else if (menu) menuView(dt);
   else if(launchTime) takeOff();
   else renderFlight(dt);
+  ribbons(S && !launchTime && stores.Emerald && S.v.length()>44 ? S : null,pod);
   sky(camera, time);
   renderer.render(scene, camera);
 }
@@ -362,7 +392,7 @@ function frame(ts) {
     if(S && mode==="flight"){
       if(launchTime){
         launchTime+=dt;
-        if(launchTime>=6)clearBay();
+        if(launchTime>=duration)clearBay();
       }else update(dt);
     }
     render(dt);
@@ -410,12 +440,13 @@ function chime(f, d = 0.19, g = 0.056, end = f * 1.3) {
 }
 function sound() {
   if (modal || document.hidden) echoVoice.stop();
-  if (audio && !modal && !document.hidden) {
-    $("score").volume = 0.32;
+  if (audio && ac && !modal && !document.hidden) {
+    $("score").volume = 0.18;
     $("score")
       .play()
       .catch(() => {});
   } else $("score").pause();
+  drive?.mute();
   if (engine) engine.gain.value = 0;
 }
 function clearInput() {
@@ -442,6 +473,9 @@ function setUI() {
   $("expert").setAttribute("aria-pressed", String(hard));
   $("expert").textContent = hard ? "Expert on" : "Expert mode";
   $("distance").hidden = bay;
+  $("contract").hidden=bay;
+  $("contract").textContent=stores.Emerald?"✓  Emerald Wake   /   Fly again  ↗":"New mission   /   Emerald Wake  ↗";
+  $("sound").innerHTML=svg(audio?"sound":"mute");
   $("paint").hidden = !bay;
   $("expert").hidden = bay;
   $("title").innerHTML = bay
@@ -461,12 +495,14 @@ function setUI() {
   $("turbo").textContent = "Boost";
   $("brake").textContent = "Brake";
   $("mapKey").hidden = false;
+  $("scan").hidden=true;
   if (coarse) $("legend").hidden = true;
 }
 function menu(m = "deck") {
   echoVoice.reset();
   launchTime=0;
   S = null;
+  track(0,0,signal.p);
   navId = 1;
   mode = m;
   modal = "";
@@ -485,12 +521,15 @@ function choose(i) {
   }
 }
 function launch() {
+  if(audio)armAudio();
+  if(navId===cometId)track(0,0,signal.p);
   echoVoice.reset();
   echoVoice.arm();
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   S = {
     seed,
     rocks: field(seed),
+    pursuit:navId===cometId,fragments:0,lock:0,scanning:false,
     p: new V(0, 0, 0),
     v: new V(0, 0, -24),
     yaw: 0,
@@ -536,7 +575,7 @@ function launch() {
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)clearBay();
 }
 function targetSite() {
-  return sites[S.target];
+  return chartSites[S.target];
 }
 function aim() {
   if (S) {
@@ -643,6 +682,7 @@ function step(dt) {
     radio("lowTime");
   }
 
+  if(s.pursuit && s.fragments<3)track(s.age,s.fragments,signal.p);
   const to = tmp.subVectors(targetSite().p, s.p),
     dist = to.length();
   const yawTarget = Math.atan2(to.x, -to.z),
@@ -680,7 +720,7 @@ function step(dt) {
   const safe = s.guide && dist < 460;
   let speed = brake ? 0 : s.boost ? 191 : s.throttle * (s.ore >= 1 ? 0.94 : 1);
   if (safe && !s.boost)
-    speed = Math.min(speed, fields[s.target] ? clamp((dist - 258)*.62,0,116) : clamp((dist - 40) * .58, 22,116));
+    speed = Math.min(speed, s.target===cometId ? clamp((dist-89)*.69,0,110) : fields[s.target] ? clamp((dist - 258)*.62,0,116) : clamp((dist - 40) * .58, 22,116));
   const strafe = Number(!!keys.KeyE) - Number(!!keys.KeyQ);
   vec
     .copy(dir)
@@ -701,7 +741,29 @@ function step(dt) {
       if(modal)return;
     }
   }
-  miningStep(s,dt);
+  const nucleus = track(s.age,3,tmp);
+  if (s.p.distanceTo(nucleus) < 60) {
+    vec.subVectors(s.p,nucleus).normalize();
+    s.p.copy(nucleus).addScaledVector(vec,61);
+    s.v.addScaledVector(vec,Math.max(0,38-s.v.dot(vec)));
+    damage(s.p,"Comet impact");
+    if(modal)return;
+  }
+  if(s.pursuit && s.fragments<3){
+    const facing=dir.dot(tmp.subVectors(signal.p,s.p).normalize());
+    if(recover(s,dt,dist,facing,pov!==2 && keys.KeyX)){
+      burst(signal.p,0x8affef,48);
+      chime(240,.62,.1,1400);
+      if(s.fragments===3){
+        s.target=0;
+        s.guide=true;
+        lastPilot=-10;
+        note("Transmission complete   ·   Deliver the recording to Haven",5);
+      }else{
+        note(s.fragments===1?"Signal 01   /   A ship ID from Haven…":"Signal 02   /   Timestamp: tomorrow, 04:17 UTC",4);
+      }
+    }
+  } else if(!s.pursuit) miningStep(s,dt);
   if (s.ore >= 1 && s.p.distanceTo(origin) < 75) {
     if (s.v.length() < 51) return finish(true, "Safe return");
     note("Too fast   ·   Brake to dock", 1);
@@ -720,12 +782,12 @@ function step(dt) {
         s.limit += 35;
         radio("relay");
       }
-      if (s.target === i) s.target = s.ore === 1 ? 0 : 1;
+      if (s.target === i) s.target = s.ore === 1 ? 0 : s.pursuit?cometId:1;
     }
   }
   if (s.p.distanceTo(vec.set(0, 0, -3000)) > 6500) {
     s.guide = true;
-    s.target = s.ore === 1 ? 0 : 1;
+    s.target = s.ore === 1 ? 0 : s.pursuit?cometId:1;
     note("Sector limit   ·   Turn back", 1);
   }
   let soon = 2.51;
@@ -1039,7 +1101,27 @@ function hud() {
     if (s.throttle < 5) hint = "W to accelerate   ·   Shift to boost";
     $("hint").textContent = hint;
   }
-  drawCut(s,touch);
+  if(s.pursuit && s.fragments<3){
+    $("stage").textContent="EMERALD WAKE   /   "+s.fragments+" OF 3";
+    $("goal").textContent="Signal 0"+(s.fragments+1)+"   ·   "+fmt(d)+"   /   "+clock(elapsed);
+    const q=project(signal.p);
+    if(!q.behind && d<650){
+      const r=clamp(height*13/d,24,105);
+      circle(q.x,q.y,r,"#97ffe388",1.4);
+      circle(q.x,q.y,r,mint,4,-pi/2,-pi/2+tau*s.lock/2.4);
+      if(s.scanning){
+        const pos=project(s.p);
+        c.save(); c.shadowBlur=16;c.shadowColor=mint;
+        for(const sign of [-1,1])line(pov===1?width*(.5+sign*.37):pos.x+sign*44,pov===1?height*.9:pos.y,q.x,q.y,"#7affdfbd",1.8);
+        c.restore();
+      }
+    }
+    $("hint").textContent=pov===2?"C · Switch camera to scan":d>174?"Intercept the signal   ·   Release boost on approach":d<=25?"Too close · Fly past and turn":s.v.length()>=52?"Brake below 52 m/s":s.scanning?"Decoding   ·   "+Math.round(s.lock/2.4*100)+"%":touch?"Hold Scan to decode":"Face the beacon   ·   Hold X to scan";
+    $("scan").hidden=false;
+  }else{
+    $("scan").hidden=true;
+    drawCut(s,touch);
+  }
   if (joystick.down) {
     circle(joystick.u, joystick.v, 52, "#b1f4ff88", 1.5);
     circle(
@@ -1247,14 +1329,15 @@ function pause() {
 }
 function help() {
   const content =
-    '<div id="helpList"><b>Camera</b><span>C cycles chase, cockpit and side. Use chase or cockpit to cut. Space skips departure.</span><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
+    '<div id="helpList"><b>Camera</b><span>C cycles chase, cockpit and side. Use chase or cockpit to cut. Space skips departure.</span><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Pick a deposit on M. Guidance brakes at 258 m. Hold a highlighted crystal or use R to select and X to cut. Release to cool. Gold veins yield 3 units. Dock with four samples to save them.</span><b>Emerald Wake</b><span>Face each beacon in chase or cockpit view. Hold X or Scan for 2.4 s at 25–174 m and under 52 m/s. Bring all three recordings home.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
   dialog("help", "Pilot handbook", "Flight controls", content, [
     ["Got it", closeModal],
   ]);
 }
 function finish(ok, reason) {
-  const id = (hard ? "expert" : "standard")+"-veins-"+S.tool.cargo.map(a=>a.name).sort().join("-");
+  const id = (hard ? "expert" : "standard")+(S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
   if(ok){
+    if(S.pursuit)stores.Emerald=(Number(stores.Emerald)||0)+1;
     for(const {name,units} of S.tool.cargo) stores[name]=(Number(stores[name])||0)+units;
     save();
   }
@@ -1281,7 +1364,8 @@ function finish(ok, reason) {
   else
     text +=
       "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
-  if(ok) text+="<p>Haven stores · "+inventory()+"</p>";
+  if(ok && S.pursuit) text="<p><em>Recovered transmission   /   04:17 UTC</em><br>“Haven, this is Vesper. If you receive this, we haven’t launched yet. Keep bay one closed.”</p><p>Emerald engine trails unlocked. Fly above 44 m/s to see them.</p><p>Galaxy Academy · A comet’s dust tail curves along its path, while the ion tail points away from the Sun. This chase compresses the scale and uses a fictional signal.</p>";
+  else if(ok) text+="<p>Haven stores · "+inventory()+"</p>";
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
@@ -1293,7 +1377,7 @@ function finish(ok, reason) {
       "Launch again",
       () => {
         modal = "";
-        navId = 1;
+        navId = S.pursuit ? cometId : 1;
         launch();
       },
     ],
@@ -1309,11 +1393,16 @@ function finish(ok, reason) {
   if (!document.hidden) echoVoice.say(endEvent, endCaption);
 }
 function map() {
+  if(S?.pursuit){
+    dialog("map","Flight recorder   /   01","Emerald Wake",
+      "<p>Trace the three beacons drifting in the comet’s wake. Hold X or Scan for 2.4 seconds while facing each beacon, between 25 and 174 m away and below 52 m/s. Release boost for assisted braking.</p><p>Signals recovered: "+S.fragments+" / 3. Return the recording safely to Haven to unlock emerald trails.</p>",[["Resume",closeModal]]);
+    return;
+  }
 
   let chosen = S ? S.target : navId;
   const reroute = (i) => {
     if (
-      i === 4 ||
+      (S && i===cometId) || i === 4 ||
       (i === 0 && S?.ore !== 1) ||
       (fields[i] && S?.ore === 1) ||
       S?.visited[i]
@@ -1361,7 +1450,7 @@ function map() {
     const start = at(S ? S.p : origin);
     g.beginPath();
     g.moveTo(...start);
-    g.lineTo(...at(sites[chosen].p));
+    g.lineTo(...at(chartSites[chosen].p));
     g.setLineDash([9, 8]);
     g.strokeStyle = mint;
     g.lineWidth = 2;
@@ -1373,7 +1462,7 @@ function map() {
       g.strokeStyle = "#9ea6ca";
       g.stroke();
     }
-    sites.forEach((a, i) => {
+    (S?sites:chartSites).forEach((a, i) => {
       const [x, y] = at(a.p);
       g.font = "bold 22px Space,Arial";
       g.textAlign = "center";
@@ -1397,16 +1486,16 @@ function map() {
       g.fill();
     }
     $("route").textContent =
-      sites[chosen].desc +
+      chartSites[chosen].desc +
       "  ·  " +
-      fmt((S ? S.p : origin).distanceTo(sites[chosen].p));
+      fmt((S ? S.p : origin).distanceTo(chartSites[chosen].p));
     for (const b of $("waypoints").children)
       b.classList.toggle("active", +b.value === chosen);
     $("chart").onclick = (e) => {
       const bounds = e.target.getBoundingClientRect(),
         u = ((e.clientX - bounds.left) * 1040) / bounds.width,
         v = ((e.clientY - bounds.top) * 440) / bounds.height;
-      sites.forEach((s, i) => {
+      (S?sites:chartSites).forEach((s, i) => {
         let [x, y] = at(s.p);
         if (Math.hypot(u - x, v - y) < 59) reroute(i);
       });
@@ -1424,21 +1513,28 @@ function map() {
           choose(chosen);
           closeModal();
           if (!S) launch();
-          else radio("reroute", {destination: sites[chosen].name});
+          else radio("reroute", {destination: chartSites[chosen].name});
         },
       ],
       ["Back", closeModal],
     ],
   );
-  for (let i of S?.ore === 1 ? [0,2,3] : [1,5,6,2,3]) {
+  for (let i of S?.ore === 1 ? [0,2,3] : S?[1,5,6,2,3]:[1,5,6,2,3,7]) {
     const b = document.createElement("button");
     b.value = i;
-    b.textContent = sites[i].name + (S?.visited[i] ? " ✓" : "");
+    b.textContent = chartSites[i].name + (S?.visited[i] ? " ✓" : "");
     b.onclick = () => reroute(i);
     $("waypoints").append(b);
   }
   paintMap();
 }
+$("contract").onclick = ()=>{
+  dialog("briefing","Special contract   /   01","Emerald Wake",
+  "<p>Three lost beacons are drifting behind a comet. One is transmitting your own ship ID.</p><p>Follow guidance. Dodge rocks, release boost, and hold <em>X</em> or <em>Scan</em> below 52 m/s within 25–174 m of each beacon. Bring the recording home.</p><p>Reward   /   Emerald engine trails</p>",
+  [["Launch pursuit",()=>{navId=cometId;launch();}],["Back",closeModal]]);
+};
+$("scan").onpointerdown=e=>{$("scan").setPointerCapture(e.pointerId);keys.KeyX=true;};
+$("scan").onpointerup=$("scan").onpointercancel=$("scan").onlostpointercapture=()=>delete keys.KeyX;
 $("launch").onclick = () => {
   if (mode === "bay") menu();
   else {
@@ -1469,9 +1565,11 @@ $("voice").onclick = () => {
     echoVoice.say("test", flightRadio("test"));
   }
 };
-$("sound").onclick = () => {
+function armAudio(){
+  if(!window.AudioContext)return;
   if (!ac) {
     ac = new AudioContext();
+    drive=driveSound(ac);
     engine = ac.createGain();
     engine.node = ac.createOscillator();
     engine.node.type = "triangle";
@@ -1480,7 +1578,10 @@ $("sound").onclick = () => {
     engine.connect(ac.destination);
     engine.node.start();
   }
-  ac.resume();
+  ac.resume().catch(()=>{});
+}
+$("sound").onclick = () => {
+  armAudio();
   audio = !audio;
   $("sound").innerHTML = svg(audio ? "sound" : "mute");
   sound();
