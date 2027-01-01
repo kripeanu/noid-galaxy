@@ -2,7 +2,7 @@
 
 # NOID Galaxy
 
-[**Visit NOID Galaxy**](https://noid-galaxy.pages.dev/) · [Play Odyssey](https://noid-galaxy.pages.dev/play/) · [Hackathon entry](https://hackathon.parano1d.org/projects/noid-gravity-a44bbc7b) · [X](https://x.com/NoidGalaxy) · [Project logo](docs/logo.png)
+[**Visit NOID Galaxy**](https://noidgalaxy.app/) · [Play Odyssey](https://noidgalaxy.app/play/) · [Hackathon entry](https://hackathon.parano1d.org/projects/noid-gravity-a44bbc7b) · [X](https://x.com/NoidGalaxy) · [Project logo](docs/logo.png)
 
 Fly six kilometres from Haven to the Amethyst asteroid. Dodge moving debris, match an extraction arc that reverses at half cargo, then bring the crystals home before time runs out.
 
@@ -11,6 +11,8 @@ Fly six kilometres from Haven to the Amethyst asteroid. Dodge moving debris, mat
 **Pre-hackathon work as of 25 December 2026** · The flight games simulate extraction. Only the separate Galaxy Lab has connected to a mining pool.
 
 [Download Odyssey for offline play](odyssey/NOID-Galaxy-Odyssey.html?raw=true) · [Watch the 59-second trailer](docs/odyssey-trailer.mp4?raw=true) · [Source and controls](odyssey/)
+
+**January 1, 2027:** ECHO is now a contextual onboard voice and caption system in Odyssey (the online 3D route and standalone download). No AI account or API is required. Spoken calls prefer an English voice installed on the player's device and include 34 bundled offline fallback recordings. The older 2D Classic fallback is separate. [Development log](docs/DEVELOPMENT.md).
 
 ## What existed before the hackathon
 

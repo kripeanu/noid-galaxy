@@ -44,7 +44,11 @@ For a repeatable full-route acceptance test, run `python verify_mission.py`. It 
 
 ## ECHO flight computer (January 2027)
 
-Offline contextual captions guide launch, extraction, polarity reversal, return, docking and danger. ECHO is the ship's flight computer, separate from the Echo relay. Keyboard and touch arc commands appear in the HUD as text as well as in the canvas. No API or live mining is involved.
+ECHO is the ship's flight computer, separate from the Echo relay. Contextual spoken calls and captions respond to launch, changes of course, extraction, polarity reversal, hazards, hull damage, time remaining, return and mission results. The waveform button toggles voice independently of music and effects; the choice is saved locally. Voice activates on launch or enabling it, stops when paused or the page is hidden, and critical calls preempt lower-priority speech with no stale queue. Repeated hazard calls are rate-limited.
+
+Speech uses an installed local English browser voice when available. If unavailable or synthesis fails, 34 bundled synthetic radio clips cover the current event variants, including destinations and hull levels. The fallback has no API, network load, or account requirement; captions remain if audio is unavailable. Device voices vary. This is event-driven game logic, not generative AI conversation. No live mining is involved.
+
+`node build-voice-bank.mjs` regenerates the original fallback clips with FFmpeg/libflite. `python verify_voice.py` checks embedded audio playback with native synthesis disabled, mute persistence, pause cancellation, captions, and mobile header fit in Chromium. It does not judge subjective voice quality or certify native speech on every device. Keyboard and touch arc commands remain visible in the HUD and canvas.
 
 ## Implementation
 

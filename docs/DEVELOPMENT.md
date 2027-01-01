@@ -8,6 +8,12 @@ Baseline: `ea9b9fca260c1bfee99723dd2624e335190277a8` (25 December 2026). The fol
 - Added a fixed-step mission acceptance test using the actual game controls and physics in a temporary test bundle; the production HTML does not expose the test hook. Seed 17: two evasive maneuvers, half-cargo reversal, 100% simulated cargo, safe Haven return, 5/5 hull, 158.2 simulated seconds and saved best time.
 - Verified with Node 24 (5 unit tests), reproducible local bundle and offline Chromium 158 smoke test (software rendering) plus the full fixed-step test. No hardware GPU benchmark or human playtest. No pool connection, share or payout in flight; the December Galaxy Lab share remains a separate result.
 
+### Day 1 evening · ECHO speaks
+
+- Added event-driven spoken flight calls with local English synthesis, 34 embedded synthetic fallback clips, a separate persistent ECHO voice toggle, rate-limited hazards and priority interruption. Captions are always available; no API account, external speech service or real mining is required. This is a scripted contextual companion, not a live conversational model.
+- All 9 Node tests passed, and every fallback MP3 decoded with audible-frequency signal. Software-rendered offline Chromium verified the actual fallback playback clock, mute persistence, pause cancellation, captions and 320/390 px header layout. The original browser smoke and seeded full mission passed again (158.2 simulated seconds, all cargo delivered, 5/5 hull). Adrian confirmed seeing the earlier ECHO captions in the published game; audible output quality on his hardware still needs his feedback.
+- Live build: [Odyssey 3D](https://noidgalaxy.app/play/); the separate Classic fallback does not include these changes.
+
 ## 15 December 2026 · Initial public source snapshot
 
 This snapshot records work done before the January 2027 build period. The commits import existing prototypes and document the starting point. Earlier local iterations included the second flight prototype and Crystal Drift.

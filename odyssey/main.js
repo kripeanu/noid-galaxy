@@ -22,6 +22,8 @@ import {
 } from "./art.js";
 import { colors } from "./ship.js";
 import { flightRadio, orbitCommand } from "./flight-radio.js";
+import { VoiceRadio } from "./voice-radio.js";
+import voiceBank from "./voice-bank.json";
 import {
   origin,
   dest,
@@ -40,6 +42,7 @@ const icons = {
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9c0-4 6-4 6 0 0 3-3 2-3 5m0 3v.1",
   mute: "M3 9h4l5-5v16l-5-5H3Z M16 10l5 5m0-5-5 5",
   sound: "M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8M19 5q6 7 0 14",
+  voice: "M3 12h2m2-5v10m3-13v16m4-12v8m3-6v4m3-2h1",
   full: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6",
   pause: "M8 5v14M16 5v14",
   arrow: "M3 12h17m-6-6 6 6-6 6",
@@ -127,19 +130,31 @@ let width,
   S,
   navId = 1,
   best = {};
+const echoVoice = new VoiceRadio({
+  synth: globalThis.speechSynthesis,
+  Utterance: globalThis.SpeechSynthesisUtterance,
+  player: $("echoAudio"),
+  bank: voiceBank,
+});
+function voiceUI() {
+  const b = $("voice");
+  b.setAttribute("aria-pressed", String(echoVoice.enabled));
+  b.title = echoVoice.enabled ? "ECHO voice on · click to mute" : "ECHO voice off · click to enable";
+}
 try {
   const state = JSON.parse(localStorage.getItem("noid-odyssey-1"));
   if (state) {
     paint = colors[state.paint] ? state.paint : 0;
     best = state.best || {};
     hard = state.hard === true;
+    echoVoice.setEnabled(state.echoVoice !== false);
   }
 } catch {}
 function save() {
   try {
     localStorage.setItem(
       "noid-odyssey-1",
-      JSON.stringify({ paint, best, hard }),
+      JSON.stringify({ paint, best, hard, echoVoice: echoVoice.enabled }),
     );
   } catch {}
 }
@@ -276,7 +291,14 @@ function note(msg, d = 2.6) {
   until = time + d;
 }
 function radio(event, context, duration = 3.5) {
-  note(flightRadio(event, context), duration);
+  const caption = flightRadio(event, context);
+  note(caption, duration);
+  if (!document.hidden && !modal) echoVoice.say(event, caption);
+}
+function hazardRadio(event, context) {
+  const caption = flightRadio(event, context);
+  if (!document.hidden && !modal) echoVoice.say(event, caption);
+  return caption;
 }
 function chime(f, d = 0.19, g = 0.056, end = f * 1.3) {
   if (!audio || !ac) return;
@@ -294,6 +316,7 @@ function chime(f, d = 0.19, g = 0.056, end = f * 1.3) {
   o.stop(n + d + 0.015);
 }
 function sound() {
+  if (modal || document.hidden) echoVoice.stop();
   if (audio && !modal && !document.hidden) {
     $("score").volume = 0.32;
     $("score")
@@ -345,6 +368,7 @@ function setUI() {
   if (coarse) $("legend").hidden = true;
 }
 function menu(m = "deck") {
+  echoVoice.reset();
   S = null;
   navId = 1;
   mode = m;
@@ -364,6 +388,8 @@ function choose(i) {
   }
 }
 function launch() {
+  echoVoice.reset();
+  echoVoice.arm();
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   S = {
     seed,
@@ -391,6 +417,7 @@ function launch() {
     trace: [],
     warning: null,
     alert: 0,
+    lowTimeSpoken: false,
     boost: false,
     warp: 0,
     rockTime: 0,
@@ -556,6 +583,10 @@ function step(dt) {
   s.hit = Math.max(0, s.hit - dt * 2.7);
   s.orbitCooldown -= dt;
   if (s.age > s.limit) return finish(false, "Flight time expired");
+  if (!s.lowTimeSpoken && s.limit - s.age <= 30) {
+    s.lowTimeSpoken = true;
+    radio("lowTime");
+  }
   if (s.orbit) return orbitStep(dt);
   const to = tmp.subVectors(targetSite().p, s.p),
     dist = to.length();
@@ -963,11 +994,11 @@ function hud() {
             (i * pi) / 2 + 1.21,
           );
       }
-      msg = flightRadio("collision");
+      msg = hazardRadio("collision");
     } else if (s.p.distanceTo(rift) < 665)
-      msg = flightRadio("pull", { touch });
-    if (s.ore === 1 && s.p.distanceTo(origin) < 215)
-      msg = flightRadio("dock");
+      msg = hazardRadio("pull", { touch });
+    if (!s.warning && s.ore === 1 && s.p.distanceTo(origin) < 215)
+      msg = hazardRadio("dock");
     if (!touch) radar();
     let hint = touch
       ? "Drag to steer   ·   Release for guidance"
@@ -1198,7 +1229,7 @@ function pause() {
 }
 function help() {
   const content =
-    '<div id="helpList"><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Within 226 m of Amethyst the orbit engages. Tap A and D to follow the moving arc. Reverse at half cargo. X leaves orbit.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span></div>';
+    '<div id="helpList"><b>Steer</b><span>Use A / D to turn, ↑ / ↓ to pitch, Q / E to slide sideways, or hold and drag anywhere. Release to let guidance realign the nose. F switches to manual flight.</span><b>Speed</b><span>Cruise starts automatically. W / S adjust speed. Hold Shift to boost or Space to brake. Release boost to recharge.</span><b>Explore</b><span>M opens the chart. Choose Caldera to repair, Echo for extra time, or fly straight to Amethyst. Guidance never dodges obstacles.</span><b>Extract</b><span>Within 226 m of Amethyst the orbit engages. Tap A and D to follow the moving arc. Reverse at half cargo. X leaves orbit.</span><b>Return</b><span>Dock at Haven within 75 m and below 51 m/s. P or Esc pauses the flight.</span><b>ECHO</b><span>Your onboard computer speaks when flight events happen. Tap the waveform button to mute voice independently of music and effects. Captions stay on.</span></div>';
   dialog("help", "Pilot handbook", "Flight controls", content, [
     ["Got it", closeModal],
   ]);
@@ -1231,6 +1262,9 @@ function finish(ok, reason) {
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
+  const endEvent = ok ? "success" : "failure";
+  const endCaption = flightRadio(endEvent, {reason});
+  text += '<p class="echo-end"></p>';
   dialog("end", ok ? "Cargo delivered" : "Mission failed", reason, text, [
     [
       "Launch again",
@@ -1248,6 +1282,8 @@ function finish(ok, reason) {
       },
     ],
   ]);
+  document.querySelector(".echo-end").textContent = endCaption;
+  if (!document.hidden) echoVoice.say(endEvent, endCaption);
 }
 function map() {
   if (S?.orbit) return;
@@ -1365,7 +1401,7 @@ function map() {
           choose(chosen);
           closeModal();
           if (!S) launch();
-          else note("Heading for " + sites[chosen].name);
+          else radio("reroute", {destination: sites[chosen].name});
         },
       ],
       ["Back", closeModal],
@@ -1400,6 +1436,16 @@ $("pause").onclick = pause;
 $("help").onclick = help;
 $("close").onclick = closeModal;
 $("mapKey").onclick = $("map").onclick = map;
+voiceUI();
+$("voice").onclick = () => {
+  echoVoice.setEnabled(!echoVoice.enabled);
+  voiceUI();
+  save();
+  if (echoVoice.enabled) {
+    echoVoice.arm();
+    echoVoice.say("test", flightRadio("test"));
+  }
+};
 $("sound").onclick = () => {
   if (!ac) {
     ac = new AudioContext();

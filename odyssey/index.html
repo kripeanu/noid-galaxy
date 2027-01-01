@@ -33,6 +33,8 @@ nav button{height:100%;font-size:.96em;white-space:nowrap;gap:8px;color:#c5cede;
 nav .active{color:var(--mint)}nav .active:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--mint);box-shadow:0 0 15px var(--mint)}
 .round{background:#0510287d;border-radius:100%;border:1px solid var(--line);width:2.81em;height:2.81em;justify-content:center}
 .round:hover,.ghost:hover{border-color:var(--mint)}
+#voice[aria-pressed=true]{color:var(--mint);border-color:#83ffde70}#voice[aria-pressed=false]{color:#8a98ac;opacity:.7}.echo-end{color:var(--mint)!important}
+@media(max-width:480px){header .row{gap:5px}header .round{width:2.35em;height:2.35em}.brand,.flying .brand{font-size:1.04em;gap:.25em}header .round svg{width:1.15em;height:1.15em}}
 #brief{position:absolute;top:49.4%;left:var(--pad);transform:translateY(-50%);max-width:38%;width:42em}
 small,.label,kbd{font:600 clamp(10px,.85vw,15px)/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--mint)}
 .eyebrow{display:flex;align-items:center;gap:13px}
@@ -98,7 +100,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 <header>
 <button id="brand" class="brand"><img class="galaxy-icon" src="../docs/icon.png" alt=""><span>NOID <span>Galaxy</span></span></button>
 <nav id="nav"><button id="deck" class="active" data-icon="ship">Flight deck</button><button id="map" data-icon="map">Sector map</button><button id="bay" data-icon="bay">Hangar</button></nav>
-<div class="row"><button id="help" class="round" aria-label="Flight controls" data-icon="help"></button><button id="sound" class="round" aria-label="Toggle sound" data-icon="mute"></button><button id="full" class="round" aria-label="Fullscreen" data-icon="full"></button><button id="pause" hidden class="round" aria-label="Pause" data-icon="pause"></button></div>
+<div class="row"><button id="help" class="round" aria-label="Flight controls" data-icon="help"></button><button id="sound" class="round" aria-label="Toggle music and sound effects" data-icon="mute"></button><button id="voice" class="round" aria-label="ECHO voice" aria-pressed="true" data-icon="voice"></button><button id="full" class="round" aria-label="Fullscreen" data-icon="full"></button><button id="pause" hidden class="round" aria-label="Pause" data-icon="pause"></button></div>
 </header>
 <main id="brief">
 <small id="eyebrow" class="eyebrow">Odyssey &nbsp; / &nbsp; 3D Expedition</small>
@@ -118,6 +120,7 @@ kbd{border:1px solid #b8d2ff48;background:#0c1d3685;border-radius:5px;padding:.2
 </section>
 <div id="modal" hidden><article id="card"><button id="close" class="round" aria-label="Close" data-icon="close"></button><small id="category"></small><h2 id="heading"></h2><div id="content"></div><div class="row" id="options"></div></article></div>
 <div id="curtain"><small id="load">NOID Galaxy &nbsp; / &nbsp; Assembling sector</small><span></span></div>
+<audio id="echoAudio" preload="none"></audio>
 <audio id="score" loop preload="none" src="assets/score.mp3"></audio>
 <script>window.addEventListener('error',function(){document.getElementById('load').textContent='Flight deck unavailable. Open the downloaded HTML in a WebGL 2 browser with hardware acceleration enabled.'})</script>
 <script>/*bundle*/</script></body></html>
