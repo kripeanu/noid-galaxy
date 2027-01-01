@@ -58,11 +58,11 @@ Run `python verify_launch.py` for an offline launch check. It steps the shipped 
 
 ECHO is the ship's flight computer, separate from the Echo relay. Contextual spoken calls and captions respond to launch, changes of course, hazards, hull damage, time remaining, return and mission results. The waveform button toggles voice independently of music and effects; the choice is saved locally. Voice activates on launch or enabling it, stops when paused or the page is hidden, and critical calls preempt lower-priority speech with no stale queue. Repeated hazard calls are rate-limited.
 
-The same 56 original synthetic radio lines are preferred on every device. These use a restrained metallic modulation, radio equalization and short delay, with playful contextual lines at ignition, mineral recovery, overheating and comet signals. The bundle has no API, network load or account requirement; captions remain if audio is unavailable. Unknown lines can use local installed English speech, never a remote voice. No live mining is involved.
+Bundled Buddy voice clips are preferred on every device. Mission dialogue and common briefing responses use local neural synthesis with a gentle pitch lift and metallic shimmer. The base game has no API, model download or account requirement; captions remain if audio is unavailable. New lines use the optional local neural worker when prepared, or installed local English speech. No live mining is involved.
 
-Pause → ECHO briefing provides local mission instructions, Academy explanations and current ship status. The optional server-side OpenAI adapter is in [echo-api](../echo-api/README.md). It is not deployed or enabled. The public game does not send telemetry or generate API requests. On activation, players explicitly opt into fictional telemetry-only requests; quota and billing must be checked first.
+Pause → ECHO briefing provides local mission instructions, Academy explanations and current ship status. The optional server-side OpenAI adapter is in [echo-api](../echo-api/README.md). The server is deployed but disabled after the single controlled test. The ordinary public game does not send telemetry or generate API requests. On activation, players explicitly opt into fictional telemetry-only requests; quota and billing must be checked first.
 
-`node build-voice-bank.mjs` regenerates the radio clips with FFmpeg/libflite. `python verify_voice.py` checks embedded playback, mute persistence, pause cancellation, offline Academy briefing, captions and mobile header fit in Chromium. Subjective voice quality and game sound balance on real hardware are not certified.
+`python build-voice-bank.py /path/to/en_US-ljspeech-medium.onnx` regenerates Buddy with Piper and FFmpeg. `python verify_voice.py` checks embedded playback, mute persistence, pause cancellation, offline Academy briefing, captions and mobile header fit in Chromium. Subjective voice quality and game sound balance on real hardware are not certified.
 
 ## Implementation
 
@@ -72,3 +72,26 @@ Pause → ECHO briefing provides local mission instructions, Academy explanation
 - `physics.test.js` tests field generation, attraction and a two-body collision.
 
 The ship design, Space Grotesk, music and sky artwork carry forward from NOID Galaxy. This pre-hackathon prototype was built with AI assistance. Three.js and Space Grotesk notices are in `THREE-LICENSE.txt` and `assets/SpaceGrotesk.txt` and included in the built HTML.
+
+### ECHO Buddy (Jan 1, 2027)
+The embedded mission and briefing lines use the user's preferred Buddy treatment, generated locally
+from the MIT-licensed [Piper LJSpeech medium voice](https://huggingface.co/rhasspy/piper-voices/tree/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/ljspeech/medium)
+([public-domain LJSpeech dataset](https://keithito.com/LJ-Speech-Dataset/)).
+Regenerate with `build-voice-bank.py`, a local Piper installation and FFmpeg.
+The hosted briefing offers an optional one-time ~95 MB voice download. A dedicated
+CPU worker synthesizes new briefing text on-device using Piper phonemization
+([source and build](https://github.com/diffusionstudio/piper-wasm), MIT wrapper,
+eSpeak NG upstream GPL) and [ONNX Runtime Web](https://github.com/microsoft/onnxruntime)
+(MIT). Public binary/model files are fetched at fixed versions; no words,
+telemetry or personal data are sent to a speech service. The model and config
+are SHA-256 checked and cached where supported. The game launches without them.
+Bundled clips and captions remain usable offline, with installed local speech
+as a fallback for unrecorded messages. This is not a paid OpenAI speech API.
+
+ECHO keeps the four most recent allowed mission events and understands mission
+phase, samples/signals, hull, heat, boost, speed and time; local reactions are
+deterministic. The optional AI channel uses only those allowlisted fictional
+fields. Public live commentary is off by default; a deliberate opt-in permits
+at most two automatic discovery reactions per page session, at least sixty
+seconds apart, subject to the server's source/day/global caps and expiry.
+Hazard commands remain offline and immediate; stale replies are discarded.

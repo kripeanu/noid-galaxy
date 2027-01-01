@@ -61,7 +61,7 @@ test("missing device voice uses embedded audio, and failed speech falls back",()
 });
 test("all reachable caption variants have offline fallback clips",()=>{
   const cases=radioCases;
-  assert.equal(cases.length,Object.keys(bank).length);
+  assert.ok(Object.keys(bank).length>=cases.length);
   for (const [event,context] of cases) assert.ok(bank[spokenText(flightRadio(event,context))]?.length>1000,event);
 });
 
@@ -73,4 +73,13 @@ test("recognizable bundled radio voice takes precedence over generic device spee
   assert.equal(clips.length,1);
   radio.say("launch",flightRadio("launch",{destination:"Frostline"}));
   assert.equal(clips.length,2);
+});
+
+test("dynamic voice is preferred for novel text and ignored after muting",async()=>{
+ const plays=[];let resolve;const dynamic={ready:true,speak:()=>new Promise(r=>{resolve=r;})};
+ const radio=new VoiceRadio({dynamic,bank,player:{play(){plays.push(this.src);return Promise.resolve();},pause(){}}});
+ radio.arm();radio.say("ai","ECHO · A completely new discovery.");radio.setEnabled(false);
+ resolve(new Blob([new Uint8Array(80)],{type:"audio/wav"}));await new Promise(r=>setImmediate(r));assert.equal(plays.length,0);
+ radio.setEnabled(true);radio.reset();radio.say("ai","ECHO · Another previously unseen discovery.");
+ resolve(new Blob([new Uint8Array(80)],{type:"audio/wav"}));await new Promise(r=>setImmediate(r));assert.match(plays[0],/^blob:/);radio.stop();
 });

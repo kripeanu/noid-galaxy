@@ -10,11 +10,11 @@ export function spokenText(caption) {
 }
 export function localEnglishVoice(voices) {
   const english = voices.filter(v => v.localService === true && /^en(?:-|$)/i.test(v.lang));
-  return english.find(v => v.default) || english.find(v => /^en-GB$/i.test(v.lang)) || english[0];
+  return english.find(v=>/zira|samantha|hazel|female|victoria|karen|moira|tessa|ava|allison|aria|jenny/i.test(v.name??"")) || english.find(v => v.default) || english.find(v => /^en-GB$/i.test(v.lang)) || english[0];
 }
 export class VoiceRadio {
-  constructor({ synth, Utterance, player, now = () => performance.now() / 1000, bank = {}, preferBank = true }) {
-    Object.assign(this, { synth, Utterance, player, now, bank, preferBank });
+  constructor({ synth, Utterance, player, now = () => performance.now() / 1000, bank = {}, preferBank = true, dynamic }) {
+    Object.assign(this, { synth, Utterance, player, now, bank, preferBank, dynamic });
     this.enabled = true;
     this.active = null;
     this.last = new Map();
@@ -24,6 +24,7 @@ export class VoiceRadio {
   arm() { this.ready = true; }
   stop() {
     this.active = null;
+    if(this.dynamicURL){URL.revokeObjectURL(this.dynamicURL);this.dynamicURL=null;}
     try { this.synth?.cancel(); } catch {}
     try { this.player?.pause(); } catch {}
   }
@@ -40,7 +41,7 @@ export class VoiceRadio {
     const token = { priority, until: now + Math.max(5, text.length / 10 + 2) };
     this.active = token;
     this.last.set(event, now);
-    const done = () => { if (this.active === token) this.active = null; };
+    const done = () => { if (this.active === token) {this.active=null;if(this.dynamicURL){URL.revokeObjectURL(this.dynamicURL);this.dynamicURL=null;}} };
     const fallback = () => {
       if (this.active !== token) return;
       const clip = this.bank[text];
@@ -54,20 +55,30 @@ export class VoiceRadio {
       } catch { done(); }
     };
     if (this.preferBank && this.bank[text]) { fallback(); return true; }
+    const native = () => { if(this.active!==token)return;
     try {
       const voice = this.synth && this.Utterance && localEnglishVoice(this.synth.getVoices());
-      if (!voice) { fallback(); return true; }
+      if(!voice){fallback();return;}
       const utterance = new this.Utterance(text);
       token.utterance = utterance;
       utterance.voice = voice;
       utterance.lang = voice.lang;
-      utterance.rate = 1.03;
-      utterance.pitch = 0.93;
+      utterance.rate = 1.02;
+      utterance.pitch = 1.18;
       utterance.volume = 1;
       utterance.onend = done;
       utterance.onerror = fallback;
       this.synth.speak(utterance);
-      return true;
-    } catch { fallback(); return true; }
+    }catch{fallback();}
+    };
+    if(this.dynamic?.ready && this.player){
+      this.dynamic.speak(text).then(blob=>{
+        if(this.active!==token)return;
+        this.dynamicURL=URL.createObjectURL(blob);
+        this.player.src=this.dynamicURL;this.player.onended=done;this.player.onerror=native;
+        this.player.volume=.92;return this.player.play();
+      }).catch(native);
+    }else native();
+    return true;
   }
 }

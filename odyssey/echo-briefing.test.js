@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {snapshot,validSnapshot,requestBriefing} from "./echo-briefing.js";
+import {snapshot,validSnapshot,requestBriefing,offlineBriefing,recordEvent} from "./echo-briefing.js";
 import {handle} from "../echo-api/handler.js";
 const data=snapshot({hp:3,ore:.25,limit:330,age:17},"Amethyst","status");
 const origin="https://noidgalaxy.app";
@@ -8,7 +8,7 @@ const req=(value=data,where=origin)=>new Request(origin+"/api/echo",{method:"POS
 test("no personal input and no network unless opt-in and enabled",async()=>{
   assert.ok(validSnapshot(data));assert.equal(validSnapshot({...data,wallet:"secret"}),false);
   const r=await requestBriefing(data,{fetcher:()=>{throw Error("unexpected call");}});
-  assert.equal(r.source,"offline");assert.match(r.text,/Hull: 3/);
+  assert.equal(r.source,"offline");assert.match(r.text,/3 of 5 hull points/);
 });
 test("optional AI client handles response and failure safely",async()=>{
   const good=await requestBriefing(data,{enabled:true,fetcher:async (url,opts)=>{
@@ -38,4 +38,22 @@ test("server reserves once, sends only allowlisted data, no tools, no key leak",
     return Response.json({output:[{content:[{type:"output_text",text:"Stay clear of debris."}]}]});
   }});
   assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:"Stay clear of debris."});
+});
+
+test("context understands progress, dangers, and bounded recent events",()=>{
+  const ship={hp:3,hullMax:5,ore:.5,tool:{heat:.15},fuel:.2,limit:330,age:70};
+  recordEvent(ship,"sample");recordEvent(ship,"sample");
+  assert.equal(ship.echoHistory.length,2);
+  let data=snapshot(ship,"Amethyst","reaction");
+  assert.ok(validSnapshot(data));assert.match(offlineBriefing(data),/2 of four samples/);
+  ship.hp=1;assert.match(offlineBriefing(snapshot(ship,"Amethyst","reaction")),/Caldera/);
+  ship.hp=5;ship.tool.heat=.98;assert.match(offlineBriefing(snapshot(ship,"Amethyst","reaction")),/cool/);
+  for(const event of ["ignition","heat","hit","repaired","relay"]){ship.age+=9;recordEvent(ship,event);}
+  assert.deepEqual(snapshot(ship,"Amethyst","status").recent,["heat","hit","repaired","relay"]);
+  assert.equal(validSnapshot({...data,recent:["pilot email"]}),false);
+  assert.equal(validSnapshot({...data,recent:Array(5).fill("hit")}),false);
+  assert.equal(validSnapshot({...data,hullMax:3,hull:4}),false);
+  assert.equal(validSnapshot({...data,account:"private"}),false);
+  const comet=snapshot({pursuit:true,fragments:3,ore:1,hp:4,age:100},"Haven","mission");
+  assert.match(offlineBriefing(comet),/Three signals/);
 });

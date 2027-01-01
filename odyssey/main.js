@@ -27,9 +27,10 @@ import {
 import { colors } from "./ship.js";
 import { cutter, fields, cut } from "./prospect.js";
 import { flightRadio } from "./flight-radio.js";
-import { snapshot, requestBriefing } from "./echo-briefing.js";
+import { snapshot, requestBriefing, recordEvent } from "./echo-briefing.js";
 import { VoiceRadio } from "./voice-radio.js";
 import voiceBank from "./voice-bank.json";
+import {LocalCompanionVoice} from "./echo-local-voice.js";
 import {
   origin,
   rift,
@@ -168,7 +169,9 @@ let width,
   S,
   navId = 1,
   best = {}, stores = {};
+const localCompanion=new LocalCompanionVoice();
 const echoVoice = new VoiceRadio({
+  dynamic:localCompanion,
   synth: globalThis.speechSynthesis,
   Utterance: globalThis.SpeechSynthesisUtterance,
   player: $("echoAudio"),
@@ -415,10 +418,27 @@ function note(msg, d = 2.6) {
   cue = msg;
   until = time + d;
 }
+function aiChannelAvailable() {
+  return location.protocol==="https:" && location.hostname==="noidgalaxy.app" && document.querySelector('meta[name="echo-api"]')?.content==="enabled";
+}
+let autoCompanion=false, autoCount=0, lastAuto=-Infinity, reactionBusy=false;
+const reactionEvents=new Set(["sample","signal","repaired","relay"]);
 function radio(event, context, duration = 3.5) {
   const caption = flightRadio(event, context);
+  recordEvent(S,event);
   note(caption, duration);
-  if (!document.hidden && !modal) echoVoice.say(event, caption);
+  if (document.hidden || modal) return;
+  // Only quiet, noncritical discoveries qualify. Never replace a hazard warning.
+  if(autoCompanion && aiChannelAvailable() && S && reactionEvents.has(event) &&
+     !reactionBusy && autoCount<2 && time-lastAuto>=60) {
+    const ship=S, marker=ship.echoHistory.at(-1);
+    reactionBusy=true;autoCount++;lastAuto=time;
+    requestBriefing(snapshot(ship,chartSites[ship.target].name,"reaction"),{enabled:true}).then(result=>{
+      if(!autoCompanion||S!==ship||modal||document.hidden||ship.echoHistory.at(-1)!==marker||ship.warning)return;
+      if(result.source==="AI"){note(result.text,6);echoVoice.say("ai",result.text);}
+      else{note(caption,duration);echoVoice.say(event,caption);}
+    }).finally(()=>{reactionBusy=false;});
+  }else echoVoice.say(event, caption);
 }
 function hazardRadio(event, context) {
   const caption = flightRadio(event, context);
@@ -541,6 +561,7 @@ function launch() {
     throttle: 84,
     fuel: 1,
     hp: hard ? 3 : 5,
+    hullMax:hard?3:5,echoHistory:[],
     inv: 0,
     age: 0,
     limit: hard ? 230 : 330,
@@ -1314,22 +1335,36 @@ function dialog(id, section, title, html, actions) {
 }
 function echoBriefing() {
   if(!S) return;
-  const online = location.protocol==="https:" && location.hostname==="noidgalaxy.app" && document.querySelector('meta[name="echo-api"]')?.content==="enabled";
+  const online = aiChannelAvailable();
   const ship=S;
   dialog("echo","ECHO · Flight computer","Flight briefing",
     '<p>Select the current mission, Academy or ship status. Local briefings never leave this device.</p><div class="row" id="echoTopics"></div><p id="echoBrief" role="status">Select a briefing.</p><p id="echoPrivacy"></p>',
     [["Back to flight",closeModal]]);
   const topics=$("echoTopics");
   const text=$("echoBrief");
+  if(location.protocol==="https:" && location.hostname==="noidgalaxy.app"){
+    const voiceButton=document.createElement("button");voiceButton.className="ghost";
+    voiceButton.textContent=localCompanion.ready?"Buddy voice ready":"Load full Buddy voice (~95 MB once)";
+    voiceButton.disabled=localCompanion.ready;
+    voiceButton.onclick=async()=>{
+      voiceButton.disabled=true;voiceButton.textContent="Preparing voice on your device…";
+      try{await localCompanion.prepare();if(modal!=="echo"||ship!==S||!voiceButton.isConnected)return;voiceButton.textContent="Buddy voice ready";if(!document.hidden)echoVoice.say("test","ECHO · Oh, hello! That is better. Now I can talk to you about whatever we discover.");}
+      catch{voiceButton.textContent="Voice unavailable · retry";voiceButton.disabled=false;}
+    };
+    topics.append(voiceButton);
+  }
   $("echoPrivacy").textContent=online ? "Optional AI uses OpenAI and shares fictional flight telemetry for model improvement. No personal text, account or wallet data is sent. Choose AI briefing only to opt in." : "Live AI channel is not connected. Local briefing is available.";
-  let topic="mission";
+  if(location.protocol==="https:" && location.hostname==="noidgalaxy.app")
+    $("echoPrivacy").textContent+=" Full Buddy voice optionally downloads public speech-model files to this device (about 95 MB); it never sends spoken text to a voice service.";
+  let topic="mission",briefingRun=0;
   const run=async enabled=>{
+    const serial=++briefingRun;
     const data=snapshot(ship,chartSites[ship.target].name,topic);
     text.textContent=enabled?"ECHO · Establishing link…":"ECHO · Reading flight data…";
     const result=await requestBriefing(data,{enabled});
-    if(modal!=="echo"||S!==ship||!text.isConnected)return;
+    if(modal!=="echo"||S!==ship||!text.isConnected||serial!==briefingRun)return;
     text.textContent=result.text+" ["+result.source+"]";
-    if(!document.hidden)echoVoice.say(result.source==="AI"?"ai":"briefing",result.source==="AI"?result.text:flightRadio("briefing"));
+    if(!document.hidden)echoVoice.say(result.source==="AI"?"ai":"briefing",result.text);
   };
   for(const [id,label] of [["mission","Mission"],["academy","Academy"],["status","Ship status"]]){
     const b=document.createElement("button");b.textContent=label;b.className="ghost";
@@ -1338,6 +1373,11 @@ function echoBriefing() {
   if(online){
     const b=document.createElement("button");b.className="ghost";b.textContent="AI briefing (opt in)";
     b.onclick=async()=>{b.disabled=true;try{await run(true);}finally{b.disabled=false;}};topics.append(b);
+    const toggle=document.createElement("button");toggle.className="ghost";
+    const sync=()=>{toggle.textContent=autoCompanion?"Live reactions: ON (turn off)":"Live reactions: OFF (opt in)";toggle.setAttribute("aria-pressed",String(autoCompanion));};
+    toggle.onclick=()=>{autoCompanion=!autoCompanion;sync();};
+    sync();topics.append(toggle);
+    $("echoPrivacy").textContent+=" Optional live reactions send selected fictional mission events, up to two per page session, at least 60 seconds apart. Safety warnings stay offline.";
   }
 }
 function pause() {

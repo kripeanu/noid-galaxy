@@ -23,6 +23,16 @@ movie = (root / "docs/odyssey-trailer.mp4").read_bytes()
 for part in range(4):
     (out / f"odyssey-{part}.bin").write_bytes(movie[len(movie)*part//4:len(movie)*(part+1)//4])
 
+# Optional device-local neural voice. No large model is bundled or downloaded at launch.
+voice_out=out/"echo-voice"
+voice_out.mkdir(exist_ok=True)
+for src,dest in {
+    "odyssey/echo-local-worker.js":"worker.js",
+    "odyssey/node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.js":"piper.js",
+    "odyssey/node_modules/onnxruntime-web/dist/ort.wasm.min.js":"ort.js",
+}.items():
+    copyfile(root/src,voice_out/dest)
+
 # Only the hosted edition has a sibling Canvas game to fall back to.
 (out / "classic").mkdir(exist_ok=True)
 copyfile(root / "game/NOID-Galaxy-Afterglow.html", out / "classic/index.html")
