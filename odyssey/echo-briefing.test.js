@@ -18,18 +18,20 @@ test("optional AI client handles response and failure safely",async()=>{
   assert.equal((await requestBriefing(data,{enabled:true,fetcher:async()=>new Response("",{status:429})})).source,"offline");
 });
 test("server refuses disabled, malformed, origin and over-budget before provider",async()=>{
-  const deps={reserve:async()=>{throw Error("unexpected budget");},fetcher:async()=>{throw Error("unexpected provider");}};
+  const deps={source:"test-client",reserve:async()=>{throw Error("unexpected budget");},fetcher:async()=>{throw Error("unexpected provider");}};
   assert.equal((await handle(req(),{},deps)).status,503);
-  const env={ECHO_ENABLED:"1",ECHO_MAX_REQUESTS:"10",OPENAI_API_KEY:"test-only"};
+  const env={ECHO_ENABLED:"1",ECHO_MAX_REQUESTS:"10",ECHO_ENABLE_UNTIL:"2099-01-01T00:00:00Z",OPENAI_API_KEY:"test-only"};
   assert.equal((await handle(req({...data,user:"name"}),env,deps)).status,400);
   assert.equal((await handle(req(data,"https://example.com"),env,deps)).status,403);
   assert.equal((await handle(req(),env,{...deps,reserve:async()=>false})).status,429);
-  assert.equal((await handle(req(),{...env,ECHO_MAX_REQUESTS:"101"},deps)).status,503);
+  assert.equal((await handle(req(),{...env,ECHO_MAX_REQUESTS:"26"},deps)).status,503);
+  assert.equal((await handle(req(),{...env,ECHO_ENABLE_UNTIL:"2000-01-01T00:00:00Z"},deps)).status,503);
+  assert.equal((await handle(req(),env,{...deps,source:null})).status,503);
   assert.equal((await handle(req({...data,extra:"x".repeat(1600)}),env,deps)).status,413);
 });
 test("server reserves once, sends only allowlisted data, no tools, no key leak",async()=>{
-  const env={ECHO_ENABLED:"1",ECHO_MAX_REQUESTS:"10",OPENAI_API_KEY:"test-only"};let reserved=0;
-  const response=await handle(req(),env,{reserve:async n=>{reserved++;assert.equal(n,10);return true;},fetcher:async(url,opts)=>{
+  const env={ECHO_ENABLED:"1",ECHO_MAX_REQUESTS:"10",ECHO_ENABLE_UNTIL:"2099-01-01T00:00:00Z",OPENAI_API_KEY:"test-only"};let reserved=0;
+  const response=await handle(req(),env,{source:"test-client",reserve:async n=>{reserved++;assert.equal(n,10);return true;},fetcher:async(url,opts)=>{
     assert.equal(reserved,1);assert.equal(url,"https://api.openai.com/v1/responses");
     const body=JSON.parse(opts.body);assert.equal(body.store,false);assert.equal(body.max_output_tokens,96);assert.ok(!body.tools);
     assert.deepEqual(JSON.parse(body.input),data);assert.equal(opts.headers.Authorization,"Bearer test-only");

@@ -1,5 +1,9 @@
 # Development log
 
+## 1 January 2027 · ECHO API safety setup
+
+Confirmed the owner's Cloudflare Workers Free plan and OpenAI complimentary-token enrollment, created a dedicated API project restricted to the eligible pinned text model, and provisioned the separate disabled Worker and SQLite budget on the narrow /api/echo route. Maximum 25 attempts/day across the game and 3/day per day-scoped pseudonymous source, an explicit activation expiry and fail-closed behavior. No API key or paid resource created in code; the public game still makes no API calls. Unit tests include actual Node SQLite transactions; live OpenAI usage is unverified and disabled pending secure key entry and cost-risk approval.
+
 ## 1 January 2027 · ECHO personality and optional AI briefing preparation
 
 Built on the published Emerald Wake commit, preserving cinematic departure, three deposits and the comet mission. Replaced the generic system voice preference with a single, original, filtered robotic radio voice (56 spoken variants); added playful commentary for ignition, recovered samples, thermal lockout and the comet signals. Pause opens a local mission, Academy and status briefing. The optional OpenAI adapter validates fictional telemetry, uses a secret server-side and reserves a global daily request budget; it is disabled and not deployed pending verified quota and owner setup. No real API requests or costs were incurred.
