@@ -1,3 +1,4 @@
+import {arkId,arkThermalId,arkRecorderId,arkRelayId,sitesArk,arkEpoch,arkSeparationKm,arkScan,arkClearance,resolveArkContact,buildArk,arkRecords} from "./silent-ark.js";
 import {nacreId,sampleId,relayId,sitesNacre,nacreSky,nacrePlume,sampleStep,transferAU,surfaceClearance,moonCenter} from "./nacre.js";
 import {mountAetherAtlas} from "./aether-atlas.js";
 import {readPilot,savePilot,sanitizePilot,resolveInput,approachAxis,inertialVelocity,standardPad,padNeutral,neutralPad} from "./flight-control.js";
@@ -82,7 +83,8 @@ const sky = space(scene),
   deck = group(scene),
   world = group(scene),
   pod = group(scene);
-const orbitView=havenSky(scene),nacreView=nacreSky(scene),plumeView=nacrePlume(world);
+const arkSectorOrigin=new V(0,0,0);
+const orbitView=havenSky(scene),nacreView=nacreSky(scene),plumeView=nacrePlume(world),arkView=buildArk(world);
 const hole = singularity(deck, 42),
   flow = dustCloud(deck, 3000, 155);
 flow.rotation.set(0.15, 0, 0.24, "ZXY");
@@ -100,7 +102,7 @@ const dock = havenPrime(world),
 dock.base.position.copy(origin);
 const gear=bayGear(dock.base), comet=createComet(world), ribbons=aurora(world);
 track(0,0,signal.p);
-const chartSites=[...sites,signal,...sitesNacre];
+const chartSites=[...sites,signal,...sitesNacre,...sitesArk];
 relay.base.position.copy(sites[2].p);
 echo.base.position.copy(sites[3].p);
 const deposits = {};
@@ -324,7 +326,7 @@ function changeCamera(){
   if(!S || modal||S.transfer)return;
   if(launchTime)clearBay();
   pov=(pov+1)%views.length;
-  note("Camera · "+views[pov]+"   /   C",1.5);
+  note("Camera · "+(S.ark&&S.remote&&pov===2?"Ark survey":views[pov])+"   /   C",1.5);
 }
 function clearBay(){
   if(!S||!launchTime)return;
@@ -345,20 +347,28 @@ function scienceCaption(event,seconds=5){
   const caption=flightRadio(event);note(caption,seconds);
   if(!document.hidden)echoVoice.say(event,caption);
 }
+function remoteEvent(nacre,ark){return S.ark?ark:nacre;}
+function remoteTarget(s){return (s.ark?arkId:nacreId)+s.fragments;}
+function remoteCount(s){return s.ark?3:2;}
 function beginTransfer(direction){
   S.transfer={direction,remaining:4.5};
   S.v.set(0,0,0);clearInput();$("hud").hidden=true;
-  $("launchEcho").textContent=flightRadio(direction==="outbound"?"nacreDeparture":"nacreReturn");$("launchEcho").hidden=false;
-  scienceCaption(direction==="outbound"?"nacreDeparture":"nacreReturn");
+  $("launchEcho").textContent=flightRadio(direction==="outbound"?remoteEvent("nacreDeparture","arkDeparture"):remoteEvent("nacreReturn","arkReturn"));$("launchEcho").hidden=false;
+  scienceCaption(direction==="outbound"?remoteEvent("nacreDeparture","arkDeparture"):remoteEvent("nacreReturn","arkReturn"));
 }
 function transferStep(dt){
   const t=S.transfer;t.remaining-=dt;
   if(t.remaining>0)return;
   S.transfer=null;S.remote=t.direction==="outbound";S.p.set(0,0,S.remote?0:-720);
   S.v.set(0,0,S.remote?-24:0);S.yaw=S.remote?0:Math.PI;S.pitch=0;S.roll=S.bank=0;
-  S.target=S.remote?nacreId:0;S.throttle=pilotPrefs.mode==="inertial"?0:84;S.guide=pilotPrefs.mode!=="inertial";
+  if(S.remote&&S.ark){
+    S.p.set(-1250,160,360);
+    const to=sitesArk[0].p.clone().sub(S.p);S.yaw=Math.atan2(to.x,-to.z);S.pitch=Math.atan2(to.y,Math.hypot(to.x,to.z));
+    S.v.copy(to.normalize()).multiplyScalar(24);
+  }
+  S.target=S.remote?(S.ark?arkId:nacreId):0;S.throttle=pilotPrefs.mode==="inertial"?0:84;S.guide=pilotPrefs.mode!=="inertial";
   clearInput();$("hud").hidden=false;$("launchEcho").hidden=true;
-  scienceCaption(S.remote?"nacreArrival":"nacreDock");
+  scienceCaption(S.remote?remoteEvent("nacreArrival","arkArrival"):"nacreDock");
 }
 function establish(){
   const a=stationTime*.12;
@@ -427,7 +437,8 @@ function render(dt) {
   giant.visible=streams.visible=legacy;
   for(const {rock,ring} of Object.values(deposits)){rock.visible=legacy;if(ring)ring.visible=legacy;}
   relay.base.visible=echo.base.visible=legacy;
-  plumeView(S?.age||0,!!remote,S?.fragments||0);
+  plumeView(S?.age||0,!!remote&&!S?.ark,S?.fragments||0);
+  arkView(S?.age||0,!!remote&&!!S?.ark,S?.fragments||0);
   cockpit.visible=false;
   document.body.classList.toggle("cockpit-view",mode==="flight"&&!launchTime&&pov===1);
   pod.visible=true;
@@ -436,15 +447,16 @@ function render(dt) {
   else if(launchTime) takeOff();
   else renderFlight(dt);
   ribbons(S && !launchTime && stores.Emerald && S.v.length()>44 ? S : null,pod);
-  const orbit=orbitView.tick(camera,stationTime,origin,!remote);
-  const distant=nacreView.tick(camera,S?.age||0,!!remote);
+  const orbit=remote&&S.ark?orbitView.tick(camera,S.age,arkSectorOrigin,true,"silent-ark",arkEpoch):orbitView.tick(camera,stationTime,origin,!remote);
+  const distant=nacreView.tick(camera,S?.age||0,!!remote&&!S?.ark);
   sky(camera,time,distant||orbit);
   if(S?.transfer){
     c.fillStyle="#040b18ef";c.fillRect(0,0,width,height);
     const x=width/2,y=height*.44;
     label("AETHER  /  TRANSFER",x,y-50,mint,14);
-    label(S.transfer.direction==="outbound"?"HAVEN  →  NACRE":"NACRE  →  HAVEN",x,y,"white",portrait?19:28);
-    label(transferAU().toFixed(2)+" AU separation · fictional compressed journey",x,y+32,"#b6c9de",portrait?11:15);
+    const destination=S.ark?"SILENT ARK":"NACRE";
+    label(S.transfer.direction==="outbound"?"HAVEN  →  "+destination:destination+"  →  HAVEN",x,y,"white",portrait?19:28);
+    label((S.ark?Math.round(arkSeparationKm()).toLocaleString("en-GB")+" km":transferAU().toFixed(2)+" AU")+" separation · compressed journey",x,y+32,"#b6c9de",portrait?11:15);
     const progress=clamp(1-S.transfer.remaining/4.5),span=Math.min(width*.29,220),ey=y+120;
     c.save();c.strokeStyle="#52718d";c.lineWidth=1.5;
     c.beginPath();c.moveTo(x-span,ey);c.quadraticCurveTo(x,ey-96,x+span,ey);c.stroke();
@@ -452,7 +464,7 @@ function render(dt) {
     const a=S.transfer.direction==="outbound"?progress:1-progress;
     const sx=x-span+2*span*a,sy=ey-192*a*(1-a);
     circle(sx,sy,13,"#81ffce28");circle(sx,sy,4,mint);
-    label("HAVEN",x-span,ey+28,"#a8c6e0",11);label("NACRE",x+span,ey+28,"#d4c5b1",11);
+    label("HAVEN",x-span,ey+28,"#a8c6e0",11);label(destination,x+span,ey+28,"#d4c5b1",11);
     label(Math.round(progress*100)+"% · schematic route",x,ey+55,"#91a9c3",11);c.restore();
   }
   renderer.render(scene, camera);
@@ -596,7 +608,7 @@ function setUI() {
     : "Haven <br><em>Prime</em>";
   $("story").textContent = bay
     ? "Haven stores · "+inventory()
-    : "Haven Prime · 450 km above Haven. Choose a local expedition or venture to Nacre in the atlas, then return to the station.";
+    : "Haven Prime · 450 km above Haven. Choose a local expedition or visit Nacre and Silent Ark in the atlas, then return to the station.";
   $("launch").innerHTML =
     (bay ? "Flight deck" : "Launch flight") + " " + svg("arrow");
   $("eyebrow").textContent = bay
@@ -644,8 +656,8 @@ function launch() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   S = {
     seed,
-    rocks: navId===nacreId?[]:field(seed),
-    science:navId===nacreId,remote:false,transfer:null,
+    rocks: navId===nacreId||navId===arkId?[]:field(seed),
+    science:navId===nacreId||navId===arkId,ark:navId===arkId,remote:false,transfer:null,
     pursuit:navId===cometId,fragments:0,lock:0,scanning:false,
     p: new V(0, 0, 0),
     v: new V(0, 0, -24),
@@ -850,7 +862,7 @@ function step(dt) {
     const safe=s.guide&&dist<460;
     let speed=brake?0:s.boost?191:s.throttle*(s.ore>=1?.94:1);
     if(safe&&!s.boost)
-      speed=Math.min(speed,(s.target===cometId||(s.science&&s.remote&&s.fragments<2))?clamp((dist-89)*.69,0,110):fields[s.target]?clamp((dist-258)*.62,0,116):clamp((dist-40)*.58,22,116));
+      speed=Math.min(speed,(s.target===cometId||(s.science&&s.remote&&s.fragments<remoteCount(s)))?clamp((dist-89)*.69,0,110):fields[s.target]?clamp((dist-258)*.62,0,116):clamp((dist-40)*.58,22,116));
     vec.copy(dir).multiplyScalar(speed).addScaledVector(lateral,brake?0:55*input.strafe).addScaledVector(up,brake?0:35*input.lift);
     s.v.lerp(vec,1-Math.exp(-dt*(brake?5.5:s.ore===1?1.42:1.92)));
   }
@@ -858,23 +870,28 @@ function step(dt) {
   s.p.addScaledVector(s.v, dt);
   if(s.science){
     if(s.remote){
-      const clearance=surfaceClearance(s.p);
-      if(clearance<22){
-        vec.subVectors(s.p,moonCenter).normalize();
-        s.p.addScaledVector(vec,22-clearance);
-        s.v.addScaledVector(vec,Math.max(0,18-s.v.dot(vec)));
-        damage(s.p,"Ice surface impact");if(modal)return;
-      }
-      if(s.fragments<2){
-        const facing=dir.dot(tmp.subVectors(targetSite().p,s.p).normalize());
-        if(sampleStep(s,dt,dist,facing,pov!==2&&(keys.KeyX||padInput.cut))){
-          burst(targetSite().p,0xb4efff,35);chime(460,.33,.05,1180);
-          s.target=s.fragments===1?sampleId:relayId;s.guide=pilotPrefs.mode!=="inertial";
-          clearInput();scienceCaption(s.fragments===1?"nacreSpectrum":"nacreSample");
+      if(s.ark){
+        if(resolveArkContact(s.p,s.v)){damage(s.p,"Ark hull contact");if(modal)return;}
+      }else{
+        const clearance=surfaceClearance(s.p);
+        if(clearance<22){
+          vec.subVectors(s.p,moonCenter).normalize();
+          s.p.addScaledVector(vec,22-clearance);
+          s.v.addScaledVector(vec,Math.max(0,18-s.v.dot(vec)));
+          damage(s.p,"Ice surface impact");if(modal)return;
         }
-      }else if(s.p.distanceTo(sitesNacre[2].p)<75&&s.v.length()<51)beginTransfer("return");
-      if(s.p.length()>6500){s.target=s.fragments===0?nacreId:s.fragments===1?sampleId:relayId;s.guide=pilotPrefs.mode!=="inertial";note("Local corridor limit · return to the beacon",2);}
-    }else if(s.ore===1&&s.p.distanceTo(origin)<75&&s.v.length()<51)return finish(true,"Science delivered");
+      }
+      if(s.fragments<remoteCount(s)){
+        const facing=dir.dot(tmp.subVectors(targetSite().p,s.p).normalize());
+        const scan=s.ark?arkScan:sampleStep;
+        if(scan(s,dt,dist,facing,pov!==2&&(keys.KeyX||padInput.cut))){
+          burst(targetSite().p,0xb4efff,35);chime(460,.33,.05,1180);
+          s.target=remoteTarget(s);s.guide=pilotPrefs.mode!=="inertial";
+          clearInput();scienceCaption(s.ark?["arkRegistry","arkThermal","arkRecorder"][s.fragments-1]:s.fragments===1?"nacreSpectrum":"nacreSample");
+        }
+      }else if(s.p.distanceTo(s.ark?sitesArk[3].p:sitesNacre[2].p)<75&&s.v.length()<51)beginTransfer("return");
+      if(s.p.length()>6500){s.target=remoteTarget(s);s.guide=pilotPrefs.mode!=="inertial";note("Local corridor limit · return to the beacon",2);}
+    }else if(s.ore===1&&s.p.distanceTo(origin)<75&&s.v.length()<51)return finish(true,s.ark?"Archive delivered":"Science delivered");
     return;
   }
   if (s.p.distanceTo(rift) < 153)
@@ -1250,14 +1267,15 @@ function hud() {
     $("hint").textContent = hint;
   }
   if(s.science){
-    if(s.remote&&surfaceClearance(s.p)<800)msg="Surface proximity · climb to safe altitude";
-    $("stage").textContent=s.remote?"NACRE  /  "+s.fragments+" OF 2 OBSERVATIONS":"HAVEN  /  SCIENCE RETURN";
+    if(s.ark&&s.remote&&arkClearance(s.p)<35)msg="Hull proximity · strafe away from the Ark";
+    else if(!s.ark&&s.remote&&surfaceClearance(s.p)<800)msg="Surface proximity · climb to safe altitude";
+    $("stage").textContent=s.remote?(s.ark?"SILENT ARK  /  "+s.fragments+" OF 3 LOGS":"NACRE  /  "+s.fragments+" OF 2 OBSERVATIONS"):"HAVEN  /  SCIENCE RETURN";
     $("goal").textContent=t.name+" · "+fmt(d)+" / "+clock(elapsed);
-    $("scan").hidden=!s.remote||s.fragments===2;
-    if(s.remote&&s.fragments<2){
+    $("scan").hidden=!s.remote||s.fragments===remoteCount(s);
+    if(s.remote&&s.fragments<remoteCount(s)){
       const q=project(t.p);
       if(!q.behind&&d<650){const r=clamp(height*13/d,24,105);circle(q.x,q.y,r,"#a7edff88",1.4);circle(q.x,q.y,r,mint,3,-pi/2,-pi/2+tau*s.lock/2.6);}
-      $("hint").textContent=pov===2?"C · Switch camera to scan":d>145?"Approach the plume observation point":d<36?"Too close · back away":s.v.length()>=46?"Brake below 46 m/s":s.scanning?"Sampling  ·  "+Math.round(s.lock/2.6*100)+"%":"Face marker · hold X / Scan";
+      $("hint").textContent=pov===2?"C · Switch camera to scan":d>(s.ark?150:145)?(s.ark?"Approach the marked service beacon":"Approach the plume observation point"):d<(s.ark?38:36)?"Too close · back away":s.v.length()>=46?"Brake below 46 m/s":s.scanning?(s.ark?"Recovering log · ":"Sampling  ·  ")+Math.round(s.lock/2.6*100)+"%":"Face marker · hold X / Scan";
     }else $("hint").textContent=s.remote?"Return to transfer beacon · below 51 m/s":"Dock at Haven · below 51 m/s";
   }else if(s.pursuit && s.fragments<3){
     $("stage").textContent="EMERALD WAKE   /   "+s.fragments+" OF 3";
@@ -1404,6 +1422,14 @@ function renderFlight(dt) {
       camera.lookAt(tmp.copy(camera.position).add(dir));
       camera.rotateZ(s.roll+wrap(s.bank-s.roll)*(pilotPrefs.reducedMotion?.15:.65));
       cockpit.userData.tick(s,chartSites[s.target].name,s.p.distanceTo(chartSites[s.target].p));
+    }else if(pov===2&&s.ark&&s.remote){
+      // An optional side-on inspection camera reveals the ship's actual scale
+      // and tracks the nearby hull; scanning still requires the pilot view.
+      const side=s.p.x<155?-1:1;
+      camera.position.copy(s.p).addScaledVector(lateral,0);
+      camera.position.x+=side*(portrait?46:38);camera.position.y+=13;camera.position.z+=14;
+      camera.fov=portrait?76:66;
+      camera.lookAt(tmp.set(s.p.x-side*85,s.p.y+8,s.p.z-28));
     }else if(pov===2){
       camera.position.copy(s.p).addScaledVector(lateral,portrait?29:19).addScaledVector(up,4).addScaledVector(dir,-7);
       camera.lookAt(tmp.copy(s.p).addScaledVector(dir,portrait?2:5));
@@ -1495,7 +1521,7 @@ function echoBriefing() {
     const serial=++briefingRun;
     const data=snapshot(ship,chartSites[ship.target].name,topic);
     text.textContent=enabled?"ECHO · Establishing link…":"ECHO · Reading flight data…";
-    const result=ship.science?{source:"offline",text:topic==="academy"?"ECHO · Cassini studied ice grains and water vapour in Enceladus's plumes. Our Nacre measurements are fictional, but the approach is inspired by that science.":topic==="status"?"ECHO · We have "+ship.hp+" hull points and "+ship.fragments+" of two observations.":"ECHO · "+(ship.fragments===2?"Both observations are secure. Return to Haven.":"Approach the "+(ship.fragments===0?"spectrometer":"ice-grain")+" waypoint, below forty-six metres per second, then hold Scan.")}:await requestBriefing(data,{enabled});
+    const result=ship.ark?{source:"offline",text:topic==="academy"?"ECHO · Large spacecraft radiate waste heat into vacuum. Damaged radiators can force a ship to shut down even if its structure remains intact. The Ark's history is fictional.":topic==="status"?"ECHO · Hull "+ship.hp+". Recovered "+ship.fragments+" of three logs.":ship.fragments===3?"ECHO · All records secured. Follow the transfer beacon home.":"ECHO · Approach the marked service beacon, face it, slow below forty-six metres per second and hold Scan."}:ship.science?{source:"offline",text:topic==="academy"?"ECHO · Cassini studied ice grains and water vapour in Enceladus's plumes. Our Nacre measurements are fictional, but the approach is inspired by that science.":topic==="status"?"ECHO · We have "+ship.hp+" hull points and "+ship.fragments+" of two observations.":"ECHO · "+(ship.fragments===2?"Both observations are secure. Return to Haven.":"Approach the "+(ship.fragments===0?"spectrometer":"ice-grain")+" waypoint, below forty-six metres per second, then hold Scan.")}:await requestBriefing(data,{enabled});
     if(modal!=="echo"||S!==ship||!text.isConnected||serial!==briefingRun)return;
     text.textContent=result.text+" ["+result.source+"]";
     if(!document.hidden)echoVoice.say(result.source==="AI"?"ai":"briefing",result.text);
@@ -1521,7 +1547,7 @@ function pause() {
   dialog(
     "pause",
     "Expedition paused",
-    S.science?"Nacre plume survey":"Nadir Passage",
+    S.ark?"Silent Ark / recovery":S.science?"Nacre plume survey":"Nadir Passage",
     "<p>Hull " +
       S.hp +
       " &nbsp; · &nbsp; Cargo " +
@@ -1566,11 +1592,11 @@ function flightSettings(){
   $("pilotSensitivity").oninput=change;sync();
 }
 function finish(ok, reason) {
-  const id = (hard ? "expert" : "standard")+(S.science?"-nacre":S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
+  const id = (hard ? "expert" : "standard")+(S.ark?"-silent-ark":S.science?"-nacre":S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
   if(ok){
     if(S.science){
-      stores.Nacre=(Number(stores.Nacre)||0)+1;
-      research.push({route:"nacre",seconds:Math.round(S.age*10)/10,hull:S.hp,observations:["water-vapour","ice-grains"]});
+      const key=S.ark?"Ark":"Nacre";stores[key]=(Number(stores[key])||0)+1;
+      research.push({route:S.ark?"silent-ark":"nacre",seconds:Math.round(S.age*10)/10,hull:S.hp,observations:S.ark?[...arkRecords]:["water-vapour","ice-grains"]});
       research=research.slice(-20);
     }
     if(S.pursuit)stores.Emerald=(Number(stores.Emerald)||0)+1;
@@ -1600,14 +1626,16 @@ function finish(ok, reason) {
   else
     text +=
       "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
-  if(ok&&S.science)text="<p><em>Nacre research record secured</em><br>01 · Spectrometer: water-vapour signature. 02 · Dust analyser: ice grains collected. Both are fictional mission observations, not real astronomical measurements.</p><p>Galaxy Academy · Cassini flew through Enceladus’s plumes to study water vapour and ice particles. Nacre’s composition and transfer are game abstractions. Research expeditions saved: "+stores.Nacre+"</p>";
+  if(ok&&S.ark)text="<p><em>ARK-07 · archive recovered</em><br>01 / Registry: Aether Logistics, 2.4 km bulk carrier.<br>02 / Thermal telemetry: micrometeoroid damage disabled a radiator loop.<br>03 / Recorder: crew evacuated to Haven; Ark parked under quarantine. No distress signal remains.</p><p>Galaxy Academy · Radiators carry waste heat into space. Even an intact spacecraft may become unusable if its thermal control fails. This is fictional worldbuilding.</p><p>Archive recoveries completed: "+stores.Ark+"</p>";
+  else if(!ok&&S.ark)text="<p>Keep clear of the Ark hull, approach each marked beacon, and scan with the ship facing the marker at less than 46 m/s. Return via the transfer beacon.</p>";
+  else if(ok&&S.science)text="<p><em>Nacre research record secured</em><br>01 · Spectrometer: water-vapour signature. 02 · Dust analyser: ice grains collected. Both are fictional mission observations, not real astronomical measurements.</p><p>Galaxy Academy · Cassini flew through Enceladus’s plumes to study water vapour and ice particles. Nacre’s composition and transfer are game abstractions. Research expeditions saved: "+stores.Nacre+"</p>";
   else if(!ok&&S.science)text="<p>Return with both observations before flight time expires. Release boost and brake below 46 m/s at each sampling point.</p>";
   else if(ok && S.pursuit) text="<p><em>Recovered transmission   /   04:17 UTC</em><br>“Haven, this is Vesper. If you receive this, we haven’t launched yet. Keep bay one closed.”</p><p>Emerald engine trails unlocked. Fly above 44 m/s to see them.</p><p>Galaxy Academy · A comet’s dust tail curves along its path, while the ion tail points away from the Sun. This chase compresses the scale and uses a fictional signal.</p>";
   else if(ok) text+="<p>Haven stores · "+inventory()+"</p>";
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
-  const endEvent = ok ? (S.science?"nacreSuccess":S.pursuit ? "cometSuccess" : "success") : "failure";
+  const endEvent = ok ? (S.ark?"arkSuccess":S.science?"nacreSuccess":S.pursuit ? "cometSuccess" : "success") : "failure";
   const endCaption = flightRadio(endEvent, {reason});
   text += '<p class="echo-end"></p>';
   dialog("end", ok ? (S.science?"Research delivered":"Cargo delivered") : "Mission failed", reason, text, [
@@ -1615,7 +1643,7 @@ function finish(ok, reason) {
       "Launch again",
       () => {
         modal = "";
-        navId = S.science?nacreId:S.pursuit ? cometId : 1;
+        navId = S.ark?arkId:S.science?nacreId:S.pursuit ? cometId : 1;
         launch();
       },
     ],
@@ -1631,9 +1659,9 @@ function finish(ok, reason) {
   if (!document.hidden) echoVoice.say(endEvent, endCaption);
 }
 function researchArchive(){
-  const records=research.filter(r=>r?.route==="nacre"&&Number.isFinite(r.seconds)&&Number.isFinite(r.hull)).slice().reverse();
-  const cards=records.map((r,i)=>"<p><em>Nacre / observation record "+(records.length-i)+"</em><br>Water-vapour signature · ice grains<br>"+r.seconds.toFixed(1)+" s local flight · Hull "+Math.max(0,Math.min(5,r.hull))+"</p>").join("");
-  dialog("archive","AETHER / RESEARCH ARCHIVE","Flight research",'<p>Records are saved on this device only after a successful Haven return. These are fictional mission observations, not measured astrophysical data.</p>'+(cards||"<p>No completed research expeditions yet. Select Nacre in the atlas to begin.</p>"),[["Orbital atlas",openAetherAtlas],["Close",closeModal]]);
+  const records=research.filter(r=>["nacre","silent-ark"].includes(r?.route)&&Number.isFinite(r.seconds)&&Number.isFinite(r.hull)).slice().reverse();
+  const cards=records.map((r,i)=>"<p><em>"+(r.route==="silent-ark"?"Silent Ark / recovery record ":"Nacre / observation record ")+(records.length-i)+"</em><br>"+(r.route==="silent-ark"?"Registry · radiator fault · evacuation log":"Water-vapour signature · ice grains")+"<br>"+r.seconds.toFixed(1)+" s local flight · Hull "+Math.max(0,Math.min(5,r.hull))+"</p>").join("");
+  dialog("archive","AETHER / RESEARCH ARCHIVE","Flight research",'<p>Records are saved on this device only after a successful Haven return. These are fictional mission observations, not measured astrophysical data.</p>'+(cards||"<p>No completed research expeditions yet. Select Nacre or Silent Ark in the atlas to begin.</p>"),[["Orbital atlas",openAetherAtlas],["Close",closeModal]]);
 }
 function openAetherAtlas(){
   dialog("atlas","AETHER / SYSTEM NAVIGATION","Orbital atlas",'<div id="atlasRoot"></div>',
@@ -1644,6 +1672,9 @@ function openAetherAtlas(){
   }});
 }
 function map() {
+  if(S?.ark){
+    dialog("map","HAVEN / RETIRED LOGISTICS","Silent Ark / recovery","<p>ARK-07, a 2.4 km carrier parked in high orbit. Follow the port-side service corridor and recover registry, radiator telemetry and crew recorder. Face each beacon at 38–150 m, below 46 m/s; hold X / Scan for 2.6 seconds. Do not enter the hull.</p><p>Logs recovered: "+S.fragments+" / 3. Return via the transfer beacon and dock at Haven.</p>",[["Resume",closeModal],["Aether atlas",openAetherAtlas]]);return;
+  }
   if(S?.science){
     dialog("map","AUREON / FIELD SCIENCE","Nacre plume survey","<p>Two observations: water-vapour spectroscopy and ice-grain sampling. Approach each waypoint within 36–145 m, face it, brake below 46 m/s and hold X / Scan for 2.6 seconds. Then return via the local transfer beacon and dock at Haven.</p><p>Observations: "+S.fragments+" / 2. Interplanetary travel is explicitly compressed; local observations are fictional.</p>",[["Resume",closeModal],["Aether atlas",openAetherAtlas]]);return;
   }

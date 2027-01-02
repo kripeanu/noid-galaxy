@@ -166,17 +166,17 @@ export function space(scene) {
     sky,
     new T.SphereGeometry(19000, 40, 28),
     new T.ShaderMaterial({
-      uniforms: { map: { value: tex } },
+      uniforms: { map: { value: tex }, hazeGain:{value:1} },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: uvVert,
       fragmentShader: `
- varying vec2 vUv;uniform sampler2D map;
+ varying vec2 vUv;uniform sampler2D map;uniform float hazeGain;
  void main(){
  vec3 a=texture2D(map,vec2(vUv.x*4.0+.04,clamp(vUv.y*1.72-.33,.04,.96))).rgb;
  vec3 b=texture2D(map,vUv*vec2(6.0,-3.7)+.24).bgr;
  float band=smoothstep(.13,.31,min(vUv.y,1.-vUv.y));
- gl_FragColor=vec4((a*vec3(.40,.40,.49)+b*.025)*band+vec3(.001,.002,.007)+vec3(.004,.004,.01)*(1.-band),1.);
+ gl_FragColor=vec4((a*vec3(.40,.40,.49)+b*.025)*band*hazeGain+vec3(.001,.002,.007)+vec3(.004,.004,.01)*(1.-band),1.);
  }`,
     }),
   );
@@ -206,6 +206,7 @@ export function space(scene) {
   bounce.position.set(0,-1,0);
   return (cam,t,orbital)=>{
     sky.position.copy(cam.position);
+    dome.material.uniforms.hazeGain.value=orbital?.orbiter==="silent-ark"?.31:1;
     if(orbital){
       key.position.copy(orbital.sun);
       key.intensity=orbital.eclipse?.10:2.6;

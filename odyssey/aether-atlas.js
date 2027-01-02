@@ -7,18 +7,18 @@ const planetIds=system.planets.map(x=>x.id),depositIds=system.deposits.map(x=>x.
 const views={
   inner:{origin:"aether",radius:2.4*AU,ids:[...planetIds.slice(0,3),...depositIds,"emerald-wake"],title:"Inner system"},
   system:{origin:"aether",radius:19.5*AU,ids:[...planetIds,...depositIds,"emerald-wake"],title:"Planetary system"},
-  haven:{origin:"haven",radius:390e6,ids:["haven-moon","haven-prime"],title:"Haven orbit"},
+  haven:{origin:"haven",radius:390e6,ids:["haven-moon","haven-prime","silent-ark"],title:"Haven orbit"},
   aureon:{origin:"aureon",radius:720e6,ids:["sear","nacre","umbra"],title:"Aureon moons"},
   nadir:{origin:"aether",radius:390*AU,ids:["nadir"],title:"Remote companion"}
 };
-const palette={aether:"#ffc17a",cinder:"#cc826d",haven:"#6bdbc6",tarn:"#d8a078",aureon:"#e0c69a",borealis:"#8bb6ed","haven-moon":"#c0c5d1","haven-prime":"#85fce1",sear:"#ffaf6a",nacre:"#d6f0ff",umbra:"#b2a5a0",amethyst:"#d6a1ff",frostline:"#a8eaff",ember:"#f2ac70","emerald-wake":"#87ffde",nadir:"#8ca8dd"};
+const palette={aether:"#ffc17a",cinder:"#cc826d",haven:"#6bdbc6",tarn:"#d8a078",aureon:"#e0c69a",borealis:"#8bb6ed","haven-moon":"#c0c5d1","haven-prime":"#85fce1","silent-ark":"#e6c79c",sear:"#ffaf6a",nacre:"#d6f0ff",umbra:"#b2a5a0",amethyst:"#d6a1ff",frostline:"#a8eaff",ember:"#f2ac70","emerald-wake":"#87ffde",nadir:"#8ca8dd"};
 export const atlasViews=Object.freeze(Object.keys(views));
-export const legacyRoutes=Object.freeze({amethyst:1,frostline:5,ember:6,"emerald-wake":7,nacre:8});
+export const legacyRoutes=Object.freeze({amethyst:1,frostline:5,ember:6,"emerald-wake":7,nacre:8,"silent-ark":11});
 export function atlasScope(id){return views[id]??views.system;}
 export function scopeFor(id){
   if(id==="aether")return "system";
   if(id==="nadir")return "nadir";
-  if(id==="haven-moon"||id==="haven-prime")return "haven";
+  if(id==="haven-moon"||id==="haven-prime"||id==="silent-ark")return "haven";
   if(["sear","nacre","umbra"].includes(id))return "aureon";
   return "system";
 }
@@ -57,13 +57,13 @@ export function mountAetherAtlas(container,{initial="haven",onRoute,canLaunch=tr
   <div class="atlas-main"><section class="atlas-map-panel"><div class="atlas-chart-wrap"><canvas id="atlasChart" width="780" height="440" aria-label="Schematic orbital chart; select a body with the selector below"></canvas><span id="atlasScale"></span></div>
   <div class="atlas-times"><button id="atlasPlay" class="ghost">▶ Play</button><button id="atlasBackDay" class="ghost" aria-label="Go back one day">−1d</button><input id="atlasTime" type="range" min="0" max="10950" step=".25" value="0" aria-label="Simulation days after epoch"><button id="atlasNextDay" class="ghost" aria-label="Go forward one day">+1d</button><button id="atlasReset" class="ghost">Reset</button></div></section>
   <aside class="atlas-info-panel"><div class="atlas-bottom"><label>FOCUS BODY <select id="atlasTarget" aria-label="Focus celestial body"></select></label><div id="atlasStatus" role="status"></div></div>
-  <div id="atlasFacts"></div><button id="atlasRoute" class="primary" hidden></button></aside></div><p class="atlas-note">Astronomy model: fictional Aether system, Kepler orbits. Display radii are schematic; physical radii and distances are shown numerically. Legacy expeditions are local training sectors. Nacre uses an explicitly compressed transfer and physical-angle sky.</p>`;
+  <div id="atlasFacts"></div><button id="atlasRoute" class="primary" hidden></button></aside></div><p class="atlas-note">Astronomy model: fictional Aether system, Kepler orbits. Display radii are schematic; physical radii and distances are shown numerically. Legacy expeditions are local training sectors. Nacre and Silent Ark use explicitly compressed transfers and physical-angle skies.</p>`;
   const q=id=>container.querySelector("#"+id),canvas=q("atlasChart"),g=canvas.getContext("2d");
   const trajectories=new Map();
   const controls=container.querySelector(".atlas-controls");
   for(const s of atlasViews){const b=document.createElement("button");b.className="ghost";b.dataset.scope=s;b.textContent=views[s].title;b.onclick=()=>{scope=s;const a=views[s];if(!a.ids.includes(selected)&&selected!==a.origin)selected=a.origin;render();};controls.append(b);}
   const target=q("atlasTarget");
-  for(const b of [system.star,...system.planets,...system.moons,system.station,...system.deposits,system.comet,system.companion]){const o=document.createElement("option");o.value=b.id;o.textContent=b.name;target.append(o);}
+  for(const b of [system.star,...system.planets,...system.moons,system.station,system.ark,...system.deposits,system.comet,system.companion]){const o=document.createElement("option");o.value=b.id;o.textContent=b.name;target.append(o);}
   target.onchange=()=>{selected=target.value;scope=scopeFor(selected);render();};
   const seek=d=>{days=Math.max(0,Math.min(10950,d));q("atlasTime").value=String(days);render();};
   q("atlasTime").oninput=()=>seek(Number(q("atlasTime").value)); q("atlasBackDay").onclick=()=>seek(days-1);q("atlasNextDay").onclick=()=>seek(days+1);q("atlasReset").onclick=()=>seek(0);
@@ -122,9 +122,9 @@ export function mountAetherAtlas(container,{initial="haven",onRoute,canLaunch=tr
     q("atlasScale").textContent=(v.origin==="aether"&&scope!=="inner"?"LOG DISTANCE · ":"LINEAR DISTANCE · ")+(v.radius>=AU?fmt(v.radius/AU)+" AU":fmt(v.radius/1000,0)+" km")+" radius";
     target.value=selected;
     const route=q("atlasRoute");
-    q("atlasStatus").textContent=f.legacyRoute===8?"SCIENCE ROUTE · PLUME SURVEY":f.legacyRoute!==null?"EXISTING EXPEDITION AVAILABLE":"SURVEY ATLAS · NO FLIGHT ROUTE YET";
+    q("atlasStatus").textContent=f.legacyRoute===11?"EXPLORATION ROUTE · DERELICT SURVEY":f.legacyRoute===8?"SCIENCE ROUTE · PLUME SURVEY":f.legacyRoute!==null?"EXISTING EXPEDITION AVAILABLE":"SURVEY ATLAS · NO FLIGHT ROUTE YET";
     route.hidden=!canLaunch||f.legacyRoute===null;route.textContent="Launch "+f.name+" expedition";route.onclick=()=>onRoute?.(f.legacyRoute);
-    const vals=[["Classification",f.type],["Diameter",fmt(f.diameterKm,0)+" km"],["From Aether",fmt(f.distanceAU,4)+" AU"]];
+    const vals=[["Classification",f.type],[selected==="silent-ark"?"Length":"Diameter",fmt(f.diameterKm,selected==="silent-ark"?1:0)+" km"],["From Aether",fmt(f.distanceAU,4)+" AU"]];
     if(f.periodDays!==null)vals.push(["Orbital period",f.periodDays>365?fmt(f.periodDays/365.25,2)+" yr":fmt(f.periodDays,2)+" d"]);
     if(f.parent)vals.push(["Current distance to "+f.parent,fmt(f.localDistanceKm,0)+" km"]);
     if(f.flux!==null)vals.push(["Starlight · Earth = 1",fmt(f.flux,4)+" ×"]);

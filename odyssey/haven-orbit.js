@@ -6,17 +6,17 @@ import {units,system,body,relativeState,angularDiameter} from "./aether-system.j
 const V=T.Vector3;
 const H=body("haven"),R=H.radius,star=system.star;
 const epochOffset=46*60; // choose a day-side/terminator departure along the modeled orbit
-export function orbitalFrame(seconds=0){
-  const t=epochOffset+seconds;
-  const state=relativeState("haven-prime","haven",t);
-  const sunGlobal=new V(...relativeState("aether","haven-prime",t).position);
+export function orbitalFrame(seconds=0,orbiter="haven-prime",offset=epochOffset){
+  const t=offset+seconds;
+  const state=relativeState(orbiter,"haven",t);
+  const sunGlobal=new V(...relativeState("aether",orbiter,t).position);
   const up=new V(...state.position).normalize();
   const forward=new V(...state.velocity).addScaledVector(up,-new V(...state.velocity).dot(up)).normalize();
   const right=new V().crossVectors(forward,up).normalize();
   const local=v=>new V(v.dot(right),v.dot(up),-v.dot(forward));
   const sun=local(sunGlobal).normalize(),sunDistance=sunGlobal.length();
   const radiusAngle=angularDiameter(H.radius,Math.hypot(...state.position))/2;
-  return {seconds:t,sun,starAngularRadius:Math.asin(star.radius/sunDistance),up,right,forward,
+  return {seconds:t,orbiter,sun,starAngularRadius:Math.asin(star.radius/sunDistance),up,right,forward,
     distance:Math.hypot(...state.position),radiusAngle,eclipse:sun.dot(new V(0,-1,0))>Math.cos(radiusAngle)};
 }
 export function havenSky(scene){
@@ -90,12 +90,12 @@ export function havenSky(scene){
   });
   const dome=new T.Mesh(new T.SphereGeometry(17900,48,32),m);
   dome.frustumCulled=false;dome.renderOrder=-3;holder.add(dome);
-  let frame=null,epochSecond=-1e9;
+  let frame=null,epochSecond=-1e9,lastOrbiter=null;
   return {
-    tick(cam,clock,origin,visible=true){
+    tick(cam,clock,origin,visible=true,orbiter="haven-prime",offset=epochOffset){
       holder.visible=visible;if(!visible)return null;
       // Ephemerides need only one update per second; local camera parallax remains per frame.
-      if(!frame||Math.abs(clock-epochSecond)>.75){frame=orbitalFrame(clock);epochSecond=clock;}
+      if(!frame||lastOrbiter!==orbiter||Math.abs(clock-epochSecond)>.75){frame=orbitalFrame(clock,orbiter,offset);epochSecond=clock;lastOrbiter=orbiter;}
       holder.position.copy(cam.position);
       m.uniforms.center.value.set(origin.x-cam.position.x,origin.y-cam.position.y-frame.distance,origin.z-cam.position.z).multiplyScalar(1/R);
       m.uniforms.sun.value.copy(frame.sun);

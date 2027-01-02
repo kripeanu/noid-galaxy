@@ -78,3 +78,19 @@ window.runNacreMission=(preview=false)=>{
    content:$("content").textContent,persisted:JSON.parse(localStorage.getItem("noid-odyssey-1")||"{}"),p:S.p.toArray(),v:S.v.length(),modal};
 };
 window.nacreFrameTest=()=>{render(0);return S?.remote};
+window.runArkMission=(previewStage=-1)=>{
+ menu();hard=false;navId=arkId;launch();if(launchTime)clearBay();
+ const route=[],dt=1/30;let elapsed=0,minClearance=Infinity,peakScan=0;
+ while(!modal&&elapsed<340){
+  time+=dt;
+  if(S.transfer)transferStep(dt);else{
+    if(S.remote&&S.fragments<3)keys.KeyX=true;else delete keys.KeyX;
+    if(S.remote){minClearance=Math.min(minClearance,arkClearance(S.p));if(previewStage===S.fragments&&S.p.distanceTo(targetSite().p)<230){render(0);return {p:S.p.toArray(),target:S.target,fragments:S.fragments,clearance:arkClearance(S.p)};}}
+    update(dt);
+  }
+  peakScan=Math.max(peakScan,S.lock);
+  const state=[S.remote,S.target,S.fragments,S.transfer?.direction||null].join("/");if(state!==route.at(-1))route.push(state);
+  elapsed+=dt;
+ }
+ return {route,elapsed,peakScan,minClearance,fragments:S.fragments,age:S.age,hp:S.hp,heading:$("heading").textContent,category:$("category").textContent,content:$("content").textContent,persisted:JSON.parse(localStorage.getItem("noid-odyssey-1")||"{}"),p:S.p.toArray(),v:S.v.length(),modal};
+};

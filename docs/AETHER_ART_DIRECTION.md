@@ -21,3 +21,7 @@ The Haven launch deck and Vesper flight view now share a physically motivated or
 ### January 2 implementation: Nacre
 
 The pilot now sees a warm ringed gas giant at its modeled apparent size above the icy southern terrain. A tapered plume with particulate and diffuse components supplies a genuine scientific interaction rather than a decorative cloud. Transfer UI explicitly separates AU distance from local flight. Future polish should improve lighting, terrain fidelity and the first-person approach; next authored encounter is Silent Ark, scaled against the Vesper and tied to the same logistics history.
+
+### January 2 implementation: Silent Ark
+
+The carrier now reveals its silhouette from a three-quarter approach, then its immense side as the pilot navigates along the service lane. A 2.4 km axial truss supports a command/docking section, freestanding cargo cradles, missing cargo pods, dorsal and ventral heat radiators, inert drive bells, access hatches, weathered plating and sparse running lights. Aether Logistics lettering ties the vessel to the settlement infrastructure. Geometry is original and batched into instanced meshes grouped by material and primitive; the actual local Vesper gives the physical size cue. The third camera switches to a side-on Ark inspection view, not a pre-rendered cutscene; controls remain available, while scanning still requires the chase/cockpit view.

@@ -26,6 +26,7 @@ export const system=Object.freeze({
     {id:"nacre",name:"Nacre",type:"icy ocean moon candidate",mass:1.5e20,radius:320000,orbit:orbit("aureon",innerMoonA*2**(2/3),.005,.1,12,33,141),plume:true},
     {id:"umbra",name:"Umbra",type:"outer rocky-ice moon",mass:1.1e22,radius:1120000,orbit:orbit("aureon",innerMoonA*4**(2/3),.009,.4,26,49,270)}
   ],
+  ark:{id:"silent-ark",name:"Silent Ark",type:"retired logistics freighter",mass:2.4e9,radius:1200,length:2400,orbit:orbit("haven",48_000_000,.012,22,31,65,150)},
   station:{id:"haven-prime",name:"Haven Prime",type:"orbital station",mass:2e7,radius:165,orbit:orbit("haven",1.06*earthRadius+450_000,0,28,0,0,110)},
   belts:[
     {id:"mineral-belt",name:"Aether mineral belt",inner:1.55*AU,outer:2.25*AU,seed:27841},
@@ -38,7 +39,7 @@ export const system=Object.freeze({
   ],
   comet:{id:"emerald-wake",name:"Emerald Wake",type:"periodic comet",mass:4e13,radius:2400,orbit:orbit("aether",(14+.42)/2*AU,(14-.42)/(14+.42),32,71,145,4)}
 });
-const bodies=new Map([star,...system.planets,...system.moons,system.station,...system.deposits,system.comet,system.companion].map(x=>[x.id,x]));
+const bodies=new Map([star,...system.planets,...system.moons,system.station,system.ark,...system.deposits,system.comet,system.companion].map(x=>[x.id,x]));
 export function body(id){return bodies.get(id);}
 export function period(a,parentMass,secondaryMass=0){
   if(!(a>0)||!(parentMass>0)||secondaryMass<0)throw RangeError("positive orbit and mass required");
