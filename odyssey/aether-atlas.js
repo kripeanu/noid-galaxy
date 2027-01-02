@@ -13,7 +13,7 @@ const views={
 };
 const palette={aether:"#ffc17a",cinder:"#cc826d",haven:"#6bdbc6",tarn:"#d8a078",aureon:"#e0c69a",borealis:"#8bb6ed","haven-moon":"#c0c5d1","haven-prime":"#85fce1",sear:"#ffaf6a",nacre:"#d6f0ff",umbra:"#b2a5a0",amethyst:"#d6a1ff",frostline:"#a8eaff",ember:"#f2ac70","emerald-wake":"#87ffde",nadir:"#8ca8dd"};
 export const atlasViews=Object.freeze(Object.keys(views));
-export const legacyRoutes=Object.freeze({amethyst:1,frostline:5,ember:6,"emerald-wake":7});
+export const legacyRoutes=Object.freeze({amethyst:1,frostline:5,ember:6,"emerald-wake":7,nacre:8});
 export function atlasScope(id){return views[id]??views.system;}
 export function scopeFor(id){
   if(id==="aether")return "system";
@@ -57,7 +57,7 @@ export function mountAetherAtlas(container,{initial="haven",onRoute,canLaunch=tr
   <div class="atlas-main"><section class="atlas-map-panel"><div class="atlas-chart-wrap"><canvas id="atlasChart" width="780" height="440" aria-label="Schematic orbital chart; select a body with the selector below"></canvas><span id="atlasScale"></span></div>
   <div class="atlas-times"><button id="atlasPlay" class="ghost">▶ Play</button><button id="atlasBackDay" class="ghost" aria-label="Go back one day">−1d</button><input id="atlasTime" type="range" min="0" max="10950" step=".25" value="0" aria-label="Simulation days after epoch"><button id="atlasNextDay" class="ghost" aria-label="Go forward one day">+1d</button><button id="atlasReset" class="ghost">Reset</button></div></section>
   <aside class="atlas-info-panel"><div class="atlas-bottom"><label>FOCUS BODY <select id="atlasTarget" aria-label="Focus celestial body"></select></label><div id="atlasStatus" role="status"></div></div>
-  <div id="atlasFacts"></div><button id="atlasRoute" class="primary" hidden></button></aside></div><p class="atlas-note">Astronomy model: fictional Aether system, Kepler orbits. Display radii are schematic; physical radii and distances are shown numerically. Existing expeditions are local training/flight sectors, not AU-distance travel.</p>`;
+  <div id="atlasFacts"></div><button id="atlasRoute" class="primary" hidden></button></aside></div><p class="atlas-note">Astronomy model: fictional Aether system, Kepler orbits. Display radii are schematic; physical radii and distances are shown numerically. Legacy expeditions are local training sectors. Nacre uses an explicitly compressed transfer and physical-angle sky.</p>`;
   const q=id=>container.querySelector("#"+id),canvas=q("atlasChart"),g=canvas.getContext("2d");
   const trajectories=new Map();
   const controls=container.querySelector(".atlas-controls");
@@ -122,7 +122,7 @@ export function mountAetherAtlas(container,{initial="haven",onRoute,canLaunch=tr
     q("atlasScale").textContent=(v.origin==="aether"&&scope!=="inner"?"LOG DISTANCE · ":"LINEAR DISTANCE · ")+(v.radius>=AU?fmt(v.radius/AU)+" AU":fmt(v.radius/1000,0)+" km")+" radius";
     target.value=selected;
     const route=q("atlasRoute");
-    q("atlasStatus").textContent=f.legacyRoute!==null?"EXISTING EXPEDITION AVAILABLE":"SURVEY ATLAS · NO FLIGHT ROUTE YET";
+    q("atlasStatus").textContent=f.legacyRoute===8?"SCIENCE ROUTE · PLUME SURVEY":f.legacyRoute!==null?"EXISTING EXPEDITION AVAILABLE":"SURVEY ATLAS · NO FLIGHT ROUTE YET";
     route.hidden=!canLaunch||f.legacyRoute===null;route.textContent="Launch "+f.name+" expedition";route.onclick=()=>onRoute?.(f.legacyRoute);
     const vals=[["Classification",f.type],["Diameter",fmt(f.diameterKm,0)+" km"],["From Aether",fmt(f.distanceAU,4)+" AU"]];
     if(f.periodDays!==null)vals.push(["Orbital period",f.periodDays>365?fmt(f.periodDays/365.25,2)+" yr":fmt(f.periodDays,2)+" d"]);

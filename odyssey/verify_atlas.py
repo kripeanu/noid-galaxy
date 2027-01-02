@@ -26,7 +26,8 @@ with sync_playwright() as p:
         assert page.locator("#atlasChart").evaluate("c=>c.toDataURL()")!=before_chart
         page.select_option("#atlasTarget","nacre")
         assert "aureon" in page.locator("#atlasFacts").inner_text().lower()
-        assert not page.is_visible("#atlasRoute")
+        assert page.is_visible("#atlasRoute")
+        assert "Nacre" in page.locator("#atlasRoute").inner_text()
         page.wait_for_function("document.querySelector('[data-scope=aureon]').getAttribute('aria-pressed')==='true'")
         page.screenshot(path=f"/tmp/atlas-{width}.png",animations="disabled")
         page.select_option("#atlasTarget","amethyst")

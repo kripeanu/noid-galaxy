@@ -92,7 +92,8 @@ export function havenSky(scene){
   dome.frustumCulled=false;dome.renderOrder=-3;holder.add(dome);
   let frame=null,epochSecond=-1e9;
   return {
-    tick(cam,clock,origin){
+    tick(cam,clock,origin,visible=true){
+      holder.visible=visible;if(!visible)return null;
       // Ephemerides need only one update per second; local camera parallax remains per frame.
       if(!frame||Math.abs(clock-epochSecond)>.75){frame=orbitalFrame(clock);epochSecond=clock;}
       holder.position.copy(cam.position);

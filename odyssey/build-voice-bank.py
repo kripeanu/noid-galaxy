@@ -25,11 +25,12 @@ for(const pursuit of [false,true]){
 console.log(JSON.stringify([...new Map(lines.map(([event,text])=>[text,[event,text]])).values()]));
 '''],cwd=here,text=True))
 voice=PiperVoice.load(Path(sys.argv[1]))
-bank={}
+bank=json.loads((here/"voice-bank.json").read_text()) if "--incremental" in sys.argv else {}
 # Mild character pitch, light metallic shimmer; urgent lines a little faster.
 with tempfile.TemporaryDirectory() as td:
     raw=Path(td)/"raw.wav"; mp3=Path(td)/"clip.mp3"
     for event,text in cases:
+        if text in bank: continue
         urgent=event in {"hit","collision","pull","heat","lowTime","failure","reversal"}
         with wave.open(str(raw),"wb") as w:
             voice.synthesize_wav(text,w,SynthesisConfig(length_scale=.86 if urgent else .90,noise_scale=.62,noise_w_scale=.80,sentence_silence=.09))

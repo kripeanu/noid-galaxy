@@ -1,6 +1,6 @@
 // A single-channel, event-driven ECHO radio. No remote synthesis or API.
 export const priorities = {
-  ignition: 2, launch: 3, chase: 3, orbit: 2, reversal: 5, returning: 3, resume: 2,
+  nacreDeparture: 4, nacreArrival: 5, nacreSpectrum: 3, nacreSample: 4, nacreReturn: 5, nacreDock: 5, nacreSuccess: 6, ignition: 2, launch: 3, chase: 3, orbit: 2, reversal: 5, returning: 3, resume: 2,
   collision: 4, pull: 3, dock: 3, hit: 4, repaired: 2, relay: 2,
   success: 6, cometSuccess: 6, failure: 6, lowTime: 3, reroute: 2, test: 6, sample: 2, signal: 3, heat: 4, briefing: 2, ai: 2,
 };

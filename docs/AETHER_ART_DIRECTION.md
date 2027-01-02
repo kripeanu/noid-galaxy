@@ -17,3 +17,7 @@ Adrian's direction, Jan 1: one cohesive system with sensible astronomical, indus
 ### January 1 implementation: Vesper and Haven
 
 The Haven launch deck and Vesper flight view now share a physically motivated orbital vista, original procedural globe and cloud maps, a consistent warm directional star and eclipse geometry. The original 3D cockpit frame includes live propulsion, navigation and systems instruments. The assisted and inertial flight profiles are implemented with explicit guidance override and adjustable input. Next: a fully authored Aureon/Nacre route, followed by the Silent Ark, rather than decorative additions. Desktop and 390/320 px portrait views rendered in local software WebGL; physical-device frame times remain unmeasured.
+
+### January 2 implementation: Nacre
+
+The pilot now sees a warm ringed gas giant at its modeled apparent size above the icy southern terrain. A tapered plume with particulate and diffuse components supplies a genuine scientific interaction rather than a decorative cloud. Transfer UI explicitly separates AU distance from local flight. Future polish should improve lighting, terrain fidelity and the first-person approach; next authored encounter is Silent Ark, scaled against the Vesper and tied to the same logistics history.

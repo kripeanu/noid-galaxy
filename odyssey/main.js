@@ -1,3 +1,4 @@
+import {nacreId,sampleId,relayId,sitesNacre,nacreSky,nacrePlume,sampleStep,transferAU,surfaceClearance,moonCenter} from "./nacre.js";
 import {mountAetherAtlas} from "./aether-atlas.js";
 import {readPilot,savePilot,sanitizePilot,resolveInput,approachAxis,inertialVelocity,standardPad,padNeutral,neutralPad} from "./flight-control.js";
 import {havenSky} from "./haven-orbit.js";
@@ -81,7 +82,7 @@ const sky = space(scene),
   deck = group(scene),
   world = group(scene),
   pod = group(scene);
-const orbitView=havenSky(scene);
+const orbitView=havenSky(scene),nacreView=nacreSky(scene),plumeView=nacrePlume(world);
 const hole = singularity(deck, 42),
   flow = dustCloud(deck, 3000, 155);
 flow.rotation.set(0.15, 0, 0.24, "ZXY");
@@ -99,7 +100,7 @@ const dock = havenPrime(world),
 dock.base.position.copy(origin);
 const gear=bayGear(dock.base), comet=createComet(world), ribbons=aurora(world);
 track(0,0,signal.p);
-const chartSites=[...sites,signal];
+const chartSites=[...sites,signal,...sitesNacre];
 relay.base.position.copy(sites[2].p);
 echo.base.position.copy(sites[3].p);
 const deposits = {};
@@ -188,7 +189,7 @@ let width,
   engine,
   S,
   navId = 1,
-  best = {}, stores = {};
+  best = {}, stores = {}, research = [];
 const localCompanion=new LocalCompanionVoice();
 const echoVoice = new VoiceRadio({
   dynamic:localCompanion,
@@ -206,7 +207,7 @@ try {
   const state = JSON.parse(localStorage.getItem("noid-odyssey-1"));
   if (state) {
     paint = colors[state.paint] ? state.paint : 0;
-    best = state.best || {}; stores = state.stores || {};
+    best = state.best || {}; stores = state.stores || {}; research=Array.isArray(state.research)?state.research.slice(-20):[];
     hard = state.hard === true;
     echoVoice.setEnabled(state.echoVoice !== false);
   }
@@ -215,7 +216,7 @@ function save() {
   try {
     localStorage.setItem(
       "noid-odyssey-1",
-      JSON.stringify({ paint, best, stores, hard, echoVoice: echoVoice.enabled }),
+      JSON.stringify({ paint, best, stores, research, hard, echoVoice: echoVoice.enabled }),
     );
   } catch {}
 }
@@ -320,7 +321,7 @@ function menuView(dt) {
 let pov=0, launchTime=0, stationTime=0;
 const views=["Chase","Cockpit","Side"];
 function changeCamera(){
-  if(!S || modal)return;
+  if(!S || modal||S.transfer)return;
   if(launchTime)clearBay();
   pov=(pov+1)%views.length;
   note("Camera · "+views[pov]+"   /   C",1.5);
@@ -334,11 +335,31 @@ function clearBay(){
   $("skip").hidden=true;
   $("hud").hidden=false;
   $("launchEcho").hidden=true;
+  if(S.science){beginTransfer("outbound");return;}
   if(S.pursuit)radio("chase",{},4);
   else radio("launch",{destination:sites[S.target].name},4);
 }
 $("skip").onclick=clearBay;
 $("pov").onclick=changeCamera;
+function scienceCaption(event,seconds=5){
+  const caption=flightRadio(event);note(caption,seconds);
+  if(!document.hidden)echoVoice.say(event,caption);
+}
+function beginTransfer(direction){
+  S.transfer={direction,remaining:4.5};
+  S.v.set(0,0,0);clearInput();$("hud").hidden=true;
+  $("launchEcho").textContent=flightRadio(direction==="outbound"?"nacreDeparture":"nacreReturn");$("launchEcho").hidden=false;
+  scienceCaption(direction==="outbound"?"nacreDeparture":"nacreReturn");
+}
+function transferStep(dt){
+  const t=S.transfer;t.remaining-=dt;
+  if(t.remaining>0)return;
+  S.transfer=null;S.remote=t.direction==="outbound";S.p.set(0,0,S.remote?0:-720);
+  S.v.set(0,0,S.remote?-24:0);S.yaw=S.remote?0:Math.PI;S.pitch=0;S.roll=S.bank=0;
+  S.target=S.remote?nacreId:0;S.throttle=pilotPrefs.mode==="inertial"?0:84;S.guide=pilotPrefs.mode!=="inertial";
+  clearInput();$("hud").hidden=false;$("launchEcho").hidden=true;
+  scienceCaption(S.remote?"nacreArrival":"nacreDock");
+}
 function establish(){
   const a=stationTime*.12;
   const distance=portrait?335:344+Math.cos(a)*46;
@@ -394,15 +415,19 @@ function render(dt) {
   stationTime+=dt;
   dock.tick(stationTime);
   gear(launchTime);
-  comet(S);
+  comet(S?.science?null:S);
   if(S && audio && drive && !document.hidden) drive.mix(launchTime,S.boost?1:.23+S.v.length()*.002,S.scanning);
 
   deck.visible = mode==="bay";
   world.visible = !deck.visible;
   // Keep the astronomical home view free of the legacy training hazard.
-  giant.visible=streams.visible=mode==="flight";
-  for(const {rock,ring} of Object.values(deposits)){rock.visible=mode==="flight";if(ring)ring.visible=mode==="flight";}
-  relay.base.visible=echo.base.visible=mode==="flight";
+  const remote=S?.science&&S.remote&&!S.transfer;
+  const legacy=mode==="flight"&&!S?.science;
+  dock.base.visible=!remote&&!S?.transfer;
+  giant.visible=streams.visible=legacy;
+  for(const {rock,ring} of Object.values(deposits)){rock.visible=legacy;if(ring)ring.visible=legacy;}
+  relay.base.visible=echo.base.visible=legacy;
+  plumeView(S?.age||0,!!remote,S?.fragments||0);
   cockpit.visible=false;
   document.body.classList.toggle("cockpit-view",mode==="flight"&&!launchTime&&pov===1);
   pod.visible=true;
@@ -411,8 +436,25 @@ function render(dt) {
   else if(launchTime) takeOff();
   else renderFlight(dt);
   ribbons(S && !launchTime && stores.Emerald && S.v.length()>44 ? S : null,pod);
-  const orbit=orbitView.tick(camera,stationTime,origin);
-  sky(camera,time,orbit);
+  const orbit=orbitView.tick(camera,stationTime,origin,!remote);
+  const distant=nacreView.tick(camera,S?.age||0,!!remote);
+  sky(camera,time,distant||orbit);
+  if(S?.transfer){
+    c.fillStyle="#040b18ef";c.fillRect(0,0,width,height);
+    const x=width/2,y=height*.44;
+    label("AETHER  /  TRANSFER",x,y-50,mint,14);
+    label(S.transfer.direction==="outbound"?"HAVEN  →  NACRE":"NACRE  →  HAVEN",x,y,"white",portrait?19:28);
+    label(transferAU().toFixed(2)+" AU separation · fictional compressed journey",x,y+32,"#b6c9de",portrait?11:15);
+    const progress=clamp(1-S.transfer.remaining/4.5),span=Math.min(width*.29,220),ey=y+120;
+    c.save();c.strokeStyle="#52718d";c.lineWidth=1.5;
+    c.beginPath();c.moveTo(x-span,ey);c.quadraticCurveTo(x,ey-96,x+span,ey);c.stroke();
+    circle(x-span,ey,9,"#70b3e8");circle(x+span,ey,11,"#c7ad8f");
+    const a=S.transfer.direction==="outbound"?progress:1-progress;
+    const sx=x-span+2*span*a,sy=ey-192*a*(1-a);
+    circle(sx,sy,13,"#81ffce28");circle(sx,sy,4,mint);
+    label("HAVEN",x-span,ey+28,"#a8c6e0",11);label("NACRE",x+span,ey+28,"#d4c5b1",11);
+    label(Math.round(progress*100)+"% · schematic route",x,ey+55,"#91a9c3",11);c.restore();
+  }
   renderer.render(scene, camera);
 }
 function frame(ts) {
@@ -425,7 +467,7 @@ function frame(ts) {
       if(launchTime){
         launchTime+=dt;
         if(launchTime>=duration)clearBay();
-      }else update(dt);
+      }else if(S.transfer)transferStep(dt);else update(dt);
     }
     render(dt);
   }
@@ -554,7 +596,7 @@ function setUI() {
     : "Haven <br><em>Prime</em>";
   $("story").textContent = bay
     ? "Haven stores · "+inventory()
-    : "Haven Prime · 450 km above Haven. Choose a local expedition in the atlas, sample crystals, then return to the station.";
+    : "Haven Prime · 450 km above Haven. Choose a local expedition or venture to Nacre in the atlas, then return to the station.";
   $("launch").innerHTML =
     (bay ? "Flight deck" : "Launch flight") + " " + svg("arrow");
   $("eyebrow").textContent = bay
@@ -602,7 +644,8 @@ function launch() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   S = {
     seed,
-    rocks: field(seed),
+    rocks: navId===nacreId?[]:field(seed),
+    science:navId===nacreId,remote:false,transfer:null,
     pursuit:navId===cometId,fragments:0,lock:0,scanning:false,
     p: new V(0, 0, 0),
     v: new V(0, 0, -24),
@@ -763,6 +806,7 @@ function step(dt) {
     radio("lowTime");
   }
 
+  if(s.transfer)return;
   if(s.pursuit && s.fragments<3)track(s.age,s.fragments,signal.p);
   const to = tmp.subVectors(targetSite().p, s.p),
     dist = to.length();
@@ -806,12 +850,33 @@ function step(dt) {
     const safe=s.guide&&dist<460;
     let speed=brake?0:s.boost?191:s.throttle*(s.ore>=1?.94:1);
     if(safe&&!s.boost)
-      speed=Math.min(speed,s.target===cometId?clamp((dist-89)*.69,0,110):fields[s.target]?clamp((dist-258)*.62,0,116):clamp((dist-40)*.58,22,116));
+      speed=Math.min(speed,(s.target===cometId||(s.science&&s.remote&&s.fragments<2))?clamp((dist-89)*.69,0,110):fields[s.target]?clamp((dist-258)*.62,0,116):clamp((dist-40)*.58,22,116));
     vec.copy(dir).multiplyScalar(speed).addScaledVector(lateral,brake?0:55*input.strafe).addScaledVector(up,brake?0:35*input.lift);
     s.v.lerp(vec,1-Math.exp(-dt*(brake?5.5:s.ore===1?1.42:1.92)));
   }
-  pull(s.p, s.v, dt, hard ? 4.35 : 3.55);
+  if(!s.science)pull(s.p, s.v, dt, hard ? 4.35 : 3.55);
   s.p.addScaledVector(s.v, dt);
+  if(s.science){
+    if(s.remote){
+      const clearance=surfaceClearance(s.p);
+      if(clearance<22){
+        vec.subVectors(s.p,moonCenter).normalize();
+        s.p.addScaledVector(vec,22-clearance);
+        s.v.addScaledVector(vec,Math.max(0,18-s.v.dot(vec)));
+        damage(s.p,"Ice surface impact");if(modal)return;
+      }
+      if(s.fragments<2){
+        const facing=dir.dot(tmp.subVectors(targetSite().p,s.p).normalize());
+        if(sampleStep(s,dt,dist,facing,pov!==2&&(keys.KeyX||padInput.cut))){
+          burst(targetSite().p,0xb4efff,35);chime(460,.33,.05,1180);
+          s.target=s.fragments===1?sampleId:relayId;s.guide=pilotPrefs.mode!=="inertial";
+          clearInput();scienceCaption(s.fragments===1?"nacreSpectrum":"nacreSample");
+        }
+      }else if(s.p.distanceTo(sitesNacre[2].p)<75&&s.v.length()<51)beginTransfer("return");
+      if(s.p.length()>6500){s.target=s.fragments===0?nacreId:s.fragments===1?sampleId:relayId;s.guide=pilotPrefs.mode!=="inertial";note("Local corridor limit · return to the beacon",2);}
+    }else if(s.ore===1&&s.p.distanceTo(origin)<75&&s.v.length()<51)return finish(true,"Science delivered");
+    return;
+  }
   if (s.p.distanceTo(rift) < 153)
     return finish(false, "Lost beyond the horizon");
   for(const id of [1,5,6]){
@@ -909,7 +974,7 @@ function step(dt) {
 }
 function update(dt) {
   if (dt <= 0) return;
-  for (let n = Math.ceil(dt * 90), i = 0; i < n && !modal; i++) step(dt / n);
+  for (let n = Math.ceil(dt * 90), i = 0; i < n && !modal && !S.transfer; i++) step(dt / n);
   if (!S || modal) return;
   S.rockTime += dt;
   while (S.rockTime >= 1 / 30) {
@@ -1055,7 +1120,7 @@ function radar() {
         1.2 + a.r * 0.025,
         a === S.warning ? "#ff714d" : "#c6cde8a0",
       );
-  for (let a of [sites[4], targetSite()])
+  for (let a of (S.science?[targetSite()]:[sites[4], targetSite()]))
     circle(...point(a.p, 440), 3.1, a.col);
   c.fillStyle = "#fff";
   c.beginPath();
@@ -1143,7 +1208,7 @@ function hud() {
   let msg = until > time ? cue : "";
   {
     $("cutCommand").hidden=true;
-    if (s.p.distanceTo(rift) < 680) marker(sites[4], false);
+    if (!s.science&&s.p.distanceTo(rift) < 680) marker(sites[4], false);
     if(!s.focus || pov===2) marker(t, true);
     if (s.warning) {
       const h = project(s.warning.p);
@@ -1165,9 +1230,9 @@ function hud() {
           );
       }
       msg = hazardRadio("collision");
-    } else if (s.p.distanceTo(rift) < 665)
+    } else if (!s.science&&s.p.distanceTo(rift) < 665)
       msg = hazardRadio("pull", { touch });
-    if (!s.warning && s.ore === 1 && s.p.distanceTo(origin) < 215)
+    if (!s.warning && s.ore === 1 && s.p.distanceTo(origin) < 215 && (!s.science||!s.remote))
       msg = hazardRadio("dock");
     if (!touch) radar();
     let hint = touch
@@ -1184,7 +1249,17 @@ function hud() {
     if (s.throttle < 5) hint = "W to accelerate   ·   Shift to boost";
     $("hint").textContent = hint;
   }
-  if(s.pursuit && s.fragments<3){
+  if(s.science){
+    if(s.remote&&surfaceClearance(s.p)<800)msg="Surface proximity · climb to safe altitude";
+    $("stage").textContent=s.remote?"NACRE  /  "+s.fragments+" OF 2 OBSERVATIONS":"HAVEN  /  SCIENCE RETURN";
+    $("goal").textContent=t.name+" · "+fmt(d)+" / "+clock(elapsed);
+    $("scan").hidden=!s.remote||s.fragments===2;
+    if(s.remote&&s.fragments<2){
+      const q=project(t.p);
+      if(!q.behind&&d<650){const r=clamp(height*13/d,24,105);circle(q.x,q.y,r,"#a7edff88",1.4);circle(q.x,q.y,r,mint,3,-pi/2,-pi/2+tau*s.lock/2.6);}
+      $("hint").textContent=pov===2?"C · Switch camera to scan":d>145?"Approach the plume observation point":d<36?"Too close · back away":s.v.length()>=46?"Brake below 46 m/s":s.scanning?"Sampling  ·  "+Math.round(s.lock/2.6*100)+"%":"Face marker · hold X / Scan";
+    }else $("hint").textContent=s.remote?"Return to transfer beacon · below 51 m/s":"Dock at Haven · below 51 m/s";
+  }else if(s.pursuit && s.fragments<3){
     $("stage").textContent="EMERALD WAKE   /   "+s.fragments+" OF 3";
     $("goal").textContent="Signal 0"+(s.fragments+1)+"   ·   "+fmt(d)+"   /   "+clock(elapsed);
     const q=project(signal.p);
@@ -1394,7 +1469,7 @@ function dialog(id, section, title, html, actions) {
 }
 function echoBriefing() {
   if(!S) return;
-  const online = aiChannelAvailable();
+  const online = aiChannelAvailable()&&!S.science;
   const ship=S;
   dialog("echo","ECHO · Flight computer","Flight briefing",
     '<p>Select the current mission, Academy or ship status. Local briefings never leave this device.</p><div class="row" id="echoTopics"></div><p id="echoBrief" role="status">Select a briefing.</p><p id="echoPrivacy"></p>',
@@ -1420,7 +1495,7 @@ function echoBriefing() {
     const serial=++briefingRun;
     const data=snapshot(ship,chartSites[ship.target].name,topic);
     text.textContent=enabled?"ECHO · Establishing link…":"ECHO · Reading flight data…";
-    const result=await requestBriefing(data,{enabled});
+    const result=ship.science?{source:"offline",text:topic==="academy"?"ECHO · Cassini studied ice grains and water vapour in Enceladus's plumes. Our Nacre measurements are fictional, but the approach is inspired by that science.":topic==="status"?"ECHO · We have "+ship.hp+" hull points and "+ship.fragments+" of two observations.":"ECHO · "+(ship.fragments===2?"Both observations are secure. Return to Haven.":"Approach the "+(ship.fragments===0?"spectrometer":"ice-grain")+" waypoint, below forty-six metres per second, then hold Scan.")}:await requestBriefing(data,{enabled});
     if(modal!=="echo"||S!==ship||!text.isConnected||serial!==briefingRun)return;
     text.textContent=result.text+" ["+result.source+"]";
     if(!document.hidden)echoVoice.say(result.source==="AI"?"ai":"briefing",result.text);
@@ -1446,7 +1521,7 @@ function pause() {
   dialog(
     "pause",
     "Expedition paused",
-    "Nadir Passage",
+    S.science?"Nacre plume survey":"Nadir Passage",
     "<p>Hull " +
       S.hp +
       " &nbsp; · &nbsp; Cargo " +
@@ -1491,8 +1566,13 @@ function flightSettings(){
   $("pilotSensitivity").oninput=change;sync();
 }
 function finish(ok, reason) {
-  const id = (hard ? "expert" : "standard")+(S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
+  const id = (hard ? "expert" : "standard")+(S.science?"-nacre":S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
   if(ok){
+    if(S.science){
+      stores.Nacre=(Number(stores.Nacre)||0)+1;
+      research.push({route:"nacre",seconds:Math.round(S.age*10)/10,hull:S.hp,observations:["water-vapour","ice-grains"]});
+      research=research.slice(-20);
+    }
     if(S.pursuit)stores.Emerald=(Number(stores.Emerald)||0)+1;
     for(const {name,units} of S.tool.cargo) stores[name]=(Number(stores[name])||0)+units;
     save();
@@ -1520,20 +1600,22 @@ function finish(ok, reason) {
   else
     text +=
       "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
-  if(ok && S.pursuit) text="<p><em>Recovered transmission   /   04:17 UTC</em><br>“Haven, this is Vesper. If you receive this, we haven’t launched yet. Keep bay one closed.”</p><p>Emerald engine trails unlocked. Fly above 44 m/s to see them.</p><p>Galaxy Academy · A comet’s dust tail curves along its path, while the ion tail points away from the Sun. This chase compresses the scale and uses a fictional signal.</p>";
+  if(ok&&S.science)text="<p><em>Nacre research record secured</em><br>01 · Spectrometer: water-vapour signature. 02 · Dust analyser: ice grains collected. Both are fictional mission observations, not real astronomical measurements.</p><p>Galaxy Academy · Cassini flew through Enceladus’s plumes to study water vapour and ice particles. Nacre’s composition and transfer are game abstractions. Research expeditions saved: "+stores.Nacre+"</p>";
+  else if(!ok&&S.science)text="<p>Return with both observations before flight time expires. Release boost and brake below 46 m/s at each sampling point.</p>";
+  else if(ok && S.pursuit) text="<p><em>Recovered transmission   /   04:17 UTC</em><br>“Haven, this is Vesper. If you receive this, we haven’t launched yet. Keep bay one closed.”</p><p>Emerald engine trails unlocked. Fly above 44 m/s to see them.</p><p>Galaxy Academy · A comet’s dust tail curves along its path, while the ion tail points away from the Sun. This chase compresses the scale and uses a fictional signal.</p>";
   else if(ok) text+="<p>Haven stores · "+inventory()+"</p>";
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
-  const endEvent = ok ? (S.pursuit ? "cometSuccess" : "success") : "failure";
+  const endEvent = ok ? (S.science?"nacreSuccess":S.pursuit ? "cometSuccess" : "success") : "failure";
   const endCaption = flightRadio(endEvent, {reason});
   text += '<p class="echo-end"></p>';
-  dialog("end", ok ? "Cargo delivered" : "Mission failed", reason, text, [
+  dialog("end", ok ? (S.science?"Research delivered":"Cargo delivered") : "Mission failed", reason, text, [
     [
       "Launch again",
       () => {
         modal = "";
-        navId = S.pursuit ? cometId : 1;
+        navId = S.science?nacreId:S.pursuit ? cometId : 1;
         launch();
       },
     ],
@@ -1548,15 +1630,23 @@ function finish(ok, reason) {
   document.querySelector(".echo-end").textContent = endCaption;
   if (!document.hidden) echoVoice.say(endEvent, endCaption);
 }
+function researchArchive(){
+  const records=research.filter(r=>r?.route==="nacre"&&Number.isFinite(r.seconds)&&Number.isFinite(r.hull)).slice().reverse();
+  const cards=records.map((r,i)=>"<p><em>Nacre / observation record "+(records.length-i)+"</em><br>Water-vapour signature · ice grains<br>"+r.seconds.toFixed(1)+" s local flight · Hull "+Math.max(0,Math.min(5,r.hull))+"</p>").join("");
+  dialog("archive","AETHER / RESEARCH ARCHIVE","Flight research",'<p>Records are saved on this device only after a successful Haven return. These are fictional mission observations, not measured astrophysical data.</p>'+(cards||"<p>No completed research expeditions yet. Select Nacre in the atlas to begin.</p>"),[["Orbital atlas",openAetherAtlas],["Close",closeModal]]);
+}
 function openAetherAtlas(){
   dialog("atlas","AETHER / SYSTEM NAVIGATION","Orbital atlas",'<div id="atlasRoot"></div>',
-    [[S?"Return to flight":"Back to deck",closeModal],["Local sector map",map]]);
+    [[S?"Return to flight":"Back to deck",closeModal],["Local sector map",map],...(!S?[["Research archive",researchArchive]]:[])]);
   activeAtlas=mountAetherAtlas($("atlasRoot"),{canLaunch:!S,onRoute:index=>{
     if(S)return;
     navId=index;closeModal();launch();
   }});
 }
 function map() {
+  if(S?.science){
+    dialog("map","AUREON / FIELD SCIENCE","Nacre plume survey","<p>Two observations: water-vapour spectroscopy and ice-grain sampling. Approach each waypoint within 36–145 m, face it, brake below 46 m/s and hold X / Scan for 2.6 seconds. Then return via the local transfer beacon and dock at Haven.</p><p>Observations: "+S.fragments+" / 2. Interplanetary travel is explicitly compressed; local observations are fictional.</p>",[["Resume",closeModal],["Aether atlas",openAetherAtlas]]);return;
+  }
   if(S?.pursuit){
     dialog("map","Flight recorder   /   01","Emerald Wake",
       "<p>Trace the three beacons drifting in the comet’s wake. Hold X or Scan for 2.4 seconds while facing each beacon, between 25 and 174 m away and below 52 m/s. Release boost for assisted braking.</p><p>Signals recovered: "+S.fragments+" / 3. Return the recording safely to Haven to unlock emerald trails.</p>",[["Resume",closeModal],["Aether atlas",openAetherAtlas]]);

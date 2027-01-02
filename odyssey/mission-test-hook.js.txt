@@ -59,3 +59,22 @@ window.readPilotTestState = ()=>S&&({guide:S.guide,yaw:S.yaw,pitch:S.pitch,roll:
  speed:S.v.length(),throttle:S.throttle,fuel:S.fuel,boost:S.boost,mode:pilotPrefs.mode,
  modal,pov,sensitivity:pilotPrefs.sensitivity,invert:pilotPrefs.invertPitch,
  planet:orbitView?true:false,padArmed});
+window.runNacreMission=(preview=false)=>{
+  menu();hard=false;navId=nacreId;launch();if(launchTime)clearBay();
+  const route=[], dt=1/30;let elapsed=0,maxScan=0;
+  while(!modal&&elapsed<340){
+    time+=dt;
+    if(S.transfer)transferStep(dt);else{
+      if(S.remote&&S.fragments<2)keys.KeyX=true;else delete keys.KeyX;
+      if(preview&&S.remote){render(0);return {remote:S.remote,target:S.target,p:S.p.toArray(),age:S.age};}
+      update(dt);
+    }
+    maxScan=Math.max(maxScan,S.lock);
+    const state=[S.remote,S.target,S.fragments,S.transfer?.direction||null].join("/");
+    if(state!==route.at(-1))route.push(state);
+    elapsed+=dt;
+  }
+  return {route,elapsed,maxScan,fragments:S.fragments,age:S.age,heading:$("heading").textContent,category:$("category").textContent,
+   content:$("content").textContent,persisted:JSON.parse(localStorage.getItem("noid-odyssey-1")||"{}"),p:S.p.toArray(),v:S.v.length(),modal};
+};
+window.nacreFrameTest=()=>{render(0);return S?.remote};

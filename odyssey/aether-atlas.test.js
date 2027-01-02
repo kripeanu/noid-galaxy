@@ -10,11 +10,12 @@ test("atlas uses actual ephemeris and explicitly distinct map scales",()=>{
   assert.equal(scopeFor("nacre"),"aureon");assert.equal(atlasScope("nacre").origin,"aether");
   assert.equal(atlasScope("aureon").origin,"aureon");
 });
-test("real physical stats remain independent of schematic marker sizes; only legacy playable targets route",()=>{
+test("real physical stats remain independent of schematic marker sizes; only implemented playable targets route",()=>{
   const f=atlasFacts("haven",0);assert.equal(f.diameterKm,2*system.planets[1].radius/1000);
   assert.ok(f.periodDays>191&&f.periodDays<194);assert.equal(f.legacyRoute,null);
   assert.equal(atlasFacts("amethyst",0).legacyRoute,legacyRoutes.amethyst);
   assert.equal(atlasFacts("nadir",0).gravity,null);
   assert.equal(atlasFacts("nacre",0).parent,"Aureon");
+  assert.equal(atlasFacts("nacre",0).legacyRoute,8);
   assert.ok(atlasFacts("haven-prime",0).localDistanceKm>7000);
 });

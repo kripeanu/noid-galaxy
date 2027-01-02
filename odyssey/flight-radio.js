@@ -1,5 +1,12 @@
 // ECHO is a playful, protective onboard computer. Urgent instructions stay short.
 const messages = {
+  nacreDeparture: () => "Nacre is a long way from home. Engaging our fictional transfer. Science awaits!",
+  nacreArrival: () => "There is Aureon! See those rings? We are over Nacre's south pole. Let's sample that plume.",
+  nacreSpectrum: () => "Water vapour signature acquired. Next, ice grains. Tiny snowflakes, huge discovery!",
+  nacreSample: () => "Both observations secured! Head to the transfer beacon. Haven will want our data.",
+  nacreReturn: () => "Transfer corridor clear. Homeward bound!",
+  nacreDock: () => "Haven in sight. Ease us into the docking corridor.",
+  nacreSuccess: () => "Research delivered! We just did a little bit of Cassini-style science, Commander.",
   ignition: () => "Hey, Commander! All systems green. Clamps releasing. Ooh, here we go!",
   launch: ({ destination }) => `Haven cleared! Next stop, ${destination}. Ready when you are!`,
   chase: () => "Ooh, Emerald Wake! Three signals from one very suspicious comet. I like a good mystery.",
@@ -28,7 +35,7 @@ export function flightRadio(event, context = {}) {
   const line = messages[event]?.(context);
   return line ? `ECHO · ${line}` : "";
 }
-export const radioCases = ["ignition","chase","orbit","reversal","returning","resume","collision","dock","repaired","relay","success","cometSuccess","lowTime","test","heat","briefing"].map(event=>[event,{}]);
+export const radioCases = ["nacreDeparture","nacreArrival","nacreSpectrum","nacreSample","nacreReturn","nacreDock","nacreSuccess","ignition","chase","orbit","reversal","returning","resume","collision","dock","repaired","relay","success","cometSuccess","lowTime","test","heat","briefing"].map(event=>[event,{}]);
 for (const destination of ["Haven","Amethyst","Caldera","Echo","Frostline","Ember","Emerald Wake"]) radioCases.push(["launch",{destination}],["reroute",{destination}]);
 for (const touch of [false,true]) radioCases.push(["pull",{touch}]);
 for (const reason of ["Rock strike","Core impact","Comet impact"]) for(let hull=0;hull<=4;hull++) radioCases.push(["hit",{reason,hull}]);
