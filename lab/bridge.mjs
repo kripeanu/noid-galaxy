@@ -5,6 +5,7 @@ import tls from "node:tls";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 
+const offlineTest=process.argv.includes("--offline-test");
 const endpoints = ["noid.suprnova.cc", "stratum-eu2.suprnova.cc"];
 const port = 3341;
 const key = randomBytes(24).toString("hex");
@@ -12,6 +13,13 @@ const html = readFileSync(
   new URL("Galaxy-PoW.html", import.meta.url),
   "utf8",
 ).replace("/*LOCAL*/null", JSON.stringify(key));
+let flight=null;
+try{
+ const file=readFileSync(new URL("Galaxy-Flight.html",import.meta.url),"utf8");
+ if(!file.includes("LOCAL_FLIGHT_KEY_PLACEHOLDER"))throw Error("Missing local flight marker");
+ flight=file.replace("LOCAL_FLIGHT_KEY_PLACEHOLDER",key);
+}catch(e){if(e.code!=="ENOENT")throw e;}
+const stoppedIds=new Set();
 const isHex = (x, size) =>
   typeof x === "string" && x.length === size && /^[a-f0-9]+$/i.test(x);
 const addr = (x) =>
@@ -302,11 +310,20 @@ function tick() {
 }
 function command(body) {
   const { op, id } = body;
-  if (op === "start" || op === "probe")
+  if(!isHex(id,32)||!["start","probe","stop","poll","submit"].includes(op))throw Error("Invalid command");
+  if(op==="stop"&&(!active||active.id!==id)){
+    // A cancellation can reach the bridge before an in-flight start request.
+    // Bound memory and fail closed if the tombstone budget is exhausted.
+    if(stoppedIds.size>=256)throw Error("Restart helper before another session.");
+    stoppedIds.add(id);return {done:true,accepted:0,rejected:0,submitted:0,pending:false};
+  }
+  if (op === "start" || op === "probe"){
+    if(offlineTest||stoppedIds.has(id)||stoppedIds.size>=256)throw Error("Live session disabled or cancelled.");
     start(body.address, id, op === "probe", body.route);
+  }
   const s = active;
   if (!s || s.id !== id) throw Error("Sesiune locală inactivă.");
-  if (op === "stop") close(s, "Test oprit.");
+  if (op === "stop"){stoppedIds.add(id);close(s, "Test oprit.");}
   tick();
   s.heartbeat = Date.now();
   const job = s.auth && s.job?.expires > Date.now() ? s.job : null;
@@ -349,11 +366,13 @@ const server = http.createServer(async (req, res) => {
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "no-referrer",
       "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; worker-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     });
     res.end(msg);
   };
   if ("http://" + req.headers.host !== origin) return reply(403, "{}");
+  if (req.method==="GET" && req.url==="/flight/" && flight)
+    return reply(200,flight,"text/html");
   if (req.method === "GET" && req.url === "/")
     return reply(200, html, "text/html");
   if (
@@ -381,7 +400,7 @@ server.listen(0, "127.0.0.1", () => {
   console.log(
     "Galaxy Lab 0.2 · " +
       origin +
-      "\nOprire: Ctrl+C. Alege verificarea conexiunii în browser.",
+      (flight?"\nFlight edition: "+origin+"/flight/":"")+"\nOprire: Ctrl+C. Alege verificarea conexiunii în browser.",
   );
 });
 setInterval(tick, 250).unref();

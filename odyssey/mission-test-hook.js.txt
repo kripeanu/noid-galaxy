@@ -116,3 +116,5 @@ window.runReplayToExtraction=()=>{
 };
 window.replaySnapshot=()=>training.snapshot();
 window.replayFinish=()=>finish(false,"Test termination");
+window.flightPowSnapshot=()=>liveFlight.snapshot();
+window.flightPowStop=()=>liveFlight.stop();

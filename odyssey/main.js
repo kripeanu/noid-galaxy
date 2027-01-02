@@ -1,3 +1,5 @@
+import {createLiveFlight,createCompute,localToken,localRpc,validAddress,liveLabels} from "./pow-flight.js";
+import flightWorkerSource from "virtual:pow-flight-worker";
 import {createReplay,labels as replayLabels} from "./pow-training.js";
 import replayWorkerSource from "virtual:pow-replay-worker";
 import {arkId,arkThermalId,arkRecorderId,arkRelayId,sitesArk,arkEpoch,arkSeparationKm,arkScan,arkClearance,resolveArkContact,buildArk,arkRecords} from "./silent-ark.js";
@@ -596,6 +598,7 @@ function setUI() {
   $("pause").hidden = $("hud").hidden = !flying;
   $("deck").classList.toggle("active", !bay);
   $("bay").classList.toggle("active", bay);
+  $("sim").textContent=flightToken?"Local flight · live PoW opt-in only":"Flight simulation · No real mining";
   $("expert").setAttribute("aria-pressed", String(hard));
   $("expert").textContent = hard ? "Expert on" : "Expert mode";
   $("distance").hidden = bay;
@@ -627,7 +630,27 @@ function setUI() {
   updateCompanionDeck();
   if (coarse) $("legend").hidden = true;
 }
-let replayNext=false;
+let replayNext=false,liveNext="",flightArc=false,preflight=null,qualified=false;
+const flightToken=flightWorkerSource&&localToken(location,document.querySelector('meta[name="flight-pow-key"]')?.content);
+const liveFlight=createLiveFlight({rpc:flightToken?localRpc(flightToken):async()=>{throw Error("Disabled");},worker:()=>createCompute(flightWorkerSource),
+  canRun:()=>!!flightToken&&flightArc&&!!S&&!launchTime&&!modal&&!document.hidden&&mode==="flight",
+  onChange:syncLive});
+function syncLive(value=liveFlight.snapshot()){
+  const b=$("livePowStatus");
+  b.hidden=!S||value.state==="off";b.disabled=!["armed","checking","connecting","working"].includes(value.state);
+  b.textContent=liveLabels[value.state]+" · "+value.hashes.toLocaleString()+" hashes · "+value.accepted+" accepted"+(b.disabled?"":" · Stop");
+  if(value.state==="accepted"&&S&&!modal)note("Suprnova acknowledged one share · no payout claim",4);
+}
+function cancelPreflight(){
+  if(preflight){preflight.close();preflight=null;qualified=false;
+    if($("gpuCheck")){$("gpuCheck").disabled=false;$("gpuCheckState").textContent="Check cancelled. Retry when ready.";$("liveArm").disabled=true;}
+  }
+}
+function disarmLive(){
+  liveNext="";qualified=false;cancelPreflight();
+  if($("liveArm")){$("liveArm").disabled=true;$("liveAddress").value="";$("liveConsent").checked=false;$("liveArmState").textContent="LIVE disarmed.";if($("gpuCheckState"))$("gpuCheckState").textContent="Compatibility check required.";}
+}
+
 const training=createReplay({makeWorker:()=>{
   const url=URL.createObjectURL(new Blob([replayWorkerSource],{type:"text/javascript"}));
   try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
@@ -639,7 +662,7 @@ function syncReplay({state,result}=training.snapshot()){
   if(state==="verified"&&S&&!modal)note("Historical block 48700 verified · 0 live shares",3);
 }
 function menu(m = "deck") {
-  training.stop();replayNext=false;
+  training.stop();liveFlight.stop();disarmLive();flightArc=false;replayNext=false;
   echoVoice.reset();
   launchTime=0;
   $("launchEcho").hidden=true;
@@ -663,7 +686,7 @@ function choose(i) {
   }
 }
 function launch() {
-  training.reset();
+  training.reset();liveFlight.reset();flightArc=false;
   if(audio)armAudio();
   prepareCompanionVoice();
   if(navId===cometId)track(0,0,signal.p);
@@ -713,8 +736,9 @@ function launch() {
   clearInput();
   if(replayNext&&!S.science&&!S.pursuit)training.arm();
   else training.stop();
-  replayNext=false;
-  syncReplay();
+  if(liveNext&&flightToken&&!S.science&&!S.pursuit)liveFlight.arm(liveNext);
+  disarmLive();replayNext=false;
+  syncLive();syncReplay();
   setUI();
   chime(120, 0.74, 0.08, 810);
   cue = "";
@@ -769,7 +793,8 @@ function miningStep(s,dt){
   const f=fields[s.target], site=targetSite(), tool=s.tool;
   const distance=s.p.distanceTo(site.p);
   const near=f && distance<=385 && s.ore<1 && dir.dot(tmp.subVectors(site.p,s.p).normalize())>.81;
-  if(!near&&training.snapshot().state==="running")training.stop();
+  flightArc=!!near;
+  if(!near){liveFlight.leaveArc();if(training.snapshot().state==="running")training.stop();}
   s.samples=s.samples.filter(a=>s.age-a.at<.68);
   s.focus=null;
   s.options.length=0;
@@ -804,6 +829,7 @@ function miningStep(s,dt){
   }
   const aim=s.focus;
   const held=pov===2 ? false : s.aimPoint ? aim && aim.delta<Math.max(32,height*.05) && !aim.q.behind : (keys.KeyX||padInput.cut);
+  if(near&&held&&aim?.node)liveFlight.extraction();
   const result=cut(tool,held && aim?.node,f,dt,hard);
   if(result==="trip"){
     radio("heat",{},3);
@@ -820,6 +846,7 @@ function miningStep(s,dt){
     if(s.ore<1) radio("sample",{count:tool.cargo.length});
     s.focus=null;
     if(s.ore===1){
+      flightArc=false;liveFlight.leaveArc();
       s.target=0;
       s.guide=true;
       lastPilot=-10;
@@ -1486,6 +1513,7 @@ function renderFlight(dt) {
 
 let activeAtlas=null;
 function closeModal() {
+  cancelPreflight();
   activeAtlas?.dispose();activeAtlas=null;
   if (modal === "end") {
     navId = 1;
@@ -1498,7 +1526,7 @@ function closeModal() {
   sound();
 }
 function dialog(id, section, title, html, actions) {
-  training.stop();
+  training.stop();liveFlight.stop();cancelPreflight();
   activeAtlas?.dispose();activeAtlas=null;
   modal = id;
   clearInput();
@@ -1615,7 +1643,8 @@ function flightSettings(){
   $("pilotSensitivity").oninput=change;sync();
 }
 function finish(ok, reason) {
-  training.stop();
+  training.stop();liveFlight.stop();
+  const live=liveFlight.snapshot();
   const replay=training.snapshot();
   const id = (hard ? "expert" : "standard")+(S.ark?"-silent-ark":S.science?"-nacre":S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
   if(ok){
@@ -1647,7 +1676,7 @@ function finish(ok, reason) {
       (hard ? "expert" : "standard") +
       " time &nbsp; " +
       best[id].toFixed(1) +
-      " s</p><p><em>Galaxy Academy</em><br>In a real mining pool, a share confirms work that meets the pool target. This flight simulated extraction. It used no mining pool.</p>";
+      " s</p><p><em>Galaxy Academy</em><br>In a real mining pool, a share confirms work that meets the pool target. This flight simulated extraction."+ (live.state==="off"?" It used no mining pool.":" Live proof of work, if any, is recorded separately.")+"</p>";
   else
     text +=
       "<p>Try a wide approach through Caldera. Use Q / E to dodge debris and return to the marked course. A short boost helps you pass the rift.</p>";
@@ -1665,6 +1694,10 @@ function finish(ok, reason) {
       (replay.result?" · Public block 48700 digest matched and is below the historical target.":" · No verified historical check.")+
       '<br>Live hashes: 0 · Submitted: 0 · Pool accepted: 0 · Payout: none. Virtual cargo is independent.</p>';
   }
+  if(!S.science&&!S.pursuit&&live.state!=="off")text+='<p><em>Proof of Work / Live local session</em><br>'+liveLabels[live.state]+
+    '<br>Completed GPU hashes: '+live.hashes+' · CPU-verified candidates: '+live.candidates+' · Confirmed submissions: '+live.submitted+
+    ' · Pool accepted: '+live.accepted+' · Rejected: '+live.rejected+
+    (live.pending?' · Last submission acknowledgment pending.':'')+'<br>Only received pool acknowledgments count. No payout verified. Virtual cargo and scores are independent.</p>';
   const endEvent = ok ? (S.ark?"arkSuccess":S.science?"nacreSuccess":S.pursuit ? "cometSuccess" : "success") : "failure";
   const endCaption = flightRadio(endEvent, {reason});
   text += '<p class="echo-end"></p>';
@@ -1867,16 +1900,41 @@ $("expert").onclick = () => {
 };
 $("academyLink").onclick=academy;
 $("powStatus").onclick=()=>training.stop();
-window.addEventListener("pagehide",()=>training.stop());
+$("livePowStatus").onclick=()=>liveFlight.stop();
+window.addEventListener("pagehide",()=>{training.stop();liveFlight.stop();disarmLive();});
 function academy(){
   dialog("academy","HAVEN PRIME / GALAXY ACADEMY","From ore to proof",
     '<div class="academy"><p>Mining crystals is a flight skill. Parano1d proof of work is a separate cryptographic process.</p>'+
     '<div class="academy-flow" aria-hidden="true"><div><small>01</small><b>NONCE</b></div><div><small>02</small><b>DIGEST</b></div><div><small>03</small><b>TARGET</b></div></div><ol><li><b>Work</b> · A miner changes a nonce and computes a Poseidon2b digest.</li><li><b>Target</b> · A digest below a target qualifies; guessing repeatedly costs computing power.</li><li><b>Share</b> · A pool may acknowledge a valid submitted share. That is not a mined block or a guaranteed payout.</li></ol>'+
     '<div class="academy-box"><small>Training / Offline</small><p>One historical public block (48700), one known nonce, one CPU reference check after your first virtual extraction. No GPU mining, network, account, wallet or reward. Stop anytime; automatically stops on leaving the arc, pausing, hiding the tab or ending the flight.</p><button id="replayArm" class="ghost" aria-pressed="'+replayNext+'">'+(replayNext?"Replay armed for next extraction flight":"Arm one historical replay")+'</button><p id="academyState" role="status">'+(replayNext?"Ready for a local mining flight.":"Explorer mode is default.")+'</p></div>'+
     '<div class="academy-box"><small>Knowledge check</small><p>What does an accepted pool share prove?</p><div class="row"><button id="answerA" class="ghost">A guaranteed payout</button><button id="answerB" class="ghost">Work met the pool target</button></div><p id="answer" role="status"></p></div>'+
-    '<p>Want actual mining? The separate <a href="https://github.com/kripeanu/noid-galaxy/tree/main/lab" target="_blank" rel="noopener noreferrer">Galaxy Lab local guide ↗</a> explains the explicit hardware test and optional three-minute pool session. It requires your hardware and a public receiving address; it is not connected to this flight yet. Never enter wallet secrets.</p></div>',
+    (flightToken?'<div class="academy-box" id="liveSetup"><small>Local edition / Optional live mining</small><p>Only hardware you control. One flight session: up to 120 seconds / 524,288 completed hashes, batches of 512, at least 75 ms apart. May heat your GPU and use electricity. Suprnova receives your public NOID address, IP and worker identifier. No payout promised. Never enter a private key.</p><button id="gpuCheck" class="ghost">Check WebGPU offline</button><p id="gpuCheckState" role="status">Compatibility check required.</p><label for="liveAddress">Public NOID receiving address</label><input id="liveAddress" autocomplete="off" spellcheck="false" placeholder="o1…"><label><input id="liveConsent" type="checkbox"> I own/control this hardware and explicitly consent to the workload and pool connection for one extraction flight.</label><button id="liveArm" class="ghost" disabled>Arm LIVE proof of work</button><button id="liveDisarm" class="ghost">Disarm</button><p id="liveArmState" role="status"></p></div>':'')+
+    '<p>Want actual mining? The <a href="https://github.com/kripeanu/noid-galaxy/tree/main/lab" target="_blank" rel="noopener noreferrer">Galaxy Lab local guide ↗</a> explains how to launch the local flight edition for optional live proof of work. The public website never connects to a pool. Never enter wallet secrets.</p></div>',
     [["Back to flight deck",closeModal]]);
-  $("replayArm").onclick=()=>{replayNext=!replayNext;$("replayArm").textContent=replayNext?"Replay armed for next extraction flight":"Arm one historical replay";$("replayArm").setAttribute("aria-pressed",String(replayNext));$("academyState").textContent=replayNext?"Ready for a local mining flight.":"Explorer mode is default.";};
+  $("replayArm").onclick=()=>{disarmLive();replayNext=!replayNext;$("replayArm").textContent=replayNext?"Replay armed for next extraction flight":"Arm one historical replay";$("replayArm").setAttribute("aria-pressed",String(replayNext));$("academyState").textContent=replayNext?"Ready for a local mining flight.":"Explorer mode is default.";};
+  if(flightToken){
+    const refresh=()=>{$("liveArm").disabled=!qualified||!validAddress($("liveAddress").value.trim())||!$("liveConsent").checked||!!preflight;};
+    $("gpuCheck").onclick=async()=>{
+      disarmLive();qualified=false;$("gpuCheck").disabled=true;$("gpuCheckState").textContent="Checking one historical vector locally…";refresh();
+      let own;
+      try{own=preflight=createCompute(flightWorkerSource);await own.call("qualify");
+        if(preflight!==own||modal!=="academy"||document.hidden)return;
+        qualified=true;$("gpuCheckState").textContent="WebGPU historical vector matched; hardware check passed.";
+      }catch{if(modal==="academy"&&preflight===own)$("gpuCheckState").textContent="WebGPU unavailable, software adapter, or reference check failed. Explorer still works.";}
+      finally{own?.close();if(preflight===own){preflight=null;if(modal==="academy"){$("gpuCheck").disabled=false;refresh();}}}
+    };
+    $("liveDisarm").onclick=()=>{disarmLive();refresh();};
+    $("liveAddress").oninput=$("liveConsent").onchange=refresh;
+    if(liveNext)$("liveArmState").textContent="LIVE armed for the next ore flight only.";
+    $("liveArm").onclick=()=>{
+      if($("liveArm").disabled)return;
+      liveNext=$("liveAddress").value.trim();$("liveAddress").value="";$("liveConsent").checked=false;qualified=false;replayNext=false;
+      $("replayArm").setAttribute("aria-pressed","false");$("replayArm").textContent="Arm one historical replay";
+      $("academyState").textContent="Historical replay off.";
+      $("liveArmState").textContent="LIVE armed for the next ore flight only. Begins when you cut an ore vein. Closing the tab or leaving focus disarms it.";
+      refresh();
+    };
+  }
   $("answerA").onclick=()=>{$("answer").textContent="Not quite. A valid share is evidence of work, not a payout.";};
   $("answerB").onclick=()=>{$("answer").textContent="Correct. The pool acknowledged work meeting its target; payouts follow separate rules.";};
 }
@@ -1933,6 +1991,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "Space" && S && !modal) e.preventDefault();
   if (e.repeat) return;
   if (modal) {
+    if(e.target?.matches?.("input,textarea,select")&&k!=="Escape")return;
     if (k === "Escape" || k === "KeyP" || (k === "KeyM" && modal === "map"))
       closeModal();
     return;
@@ -1957,7 +2016,7 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => delete keys[e.code]);
 function unfocus() {
-  training.stop();
+  training.stop();liveFlight.stop();disarmLive();
   if (S && !modal) pause();
   clearInput();
 }

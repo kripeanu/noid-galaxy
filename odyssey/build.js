@@ -3,13 +3,18 @@ import { rolldown } from "rolldown";
 const read = (f) => fs.readFileSync(f, "utf8");
 // Optional temporary integration-test bundle; normal output never exposes a test hook.
 const testOutput = process.env.NOID_MISSION_TEST_HTML;
+const localOutput=process.env.NOID_LOCAL_FLIGHT_HTML;
 const hostedOutput = process.env.NOID_HOSTED_HTML;
 const bundle = await rolldown({
   input: "main.js",
   plugins: [{
       name:"offline-historical-replay",
-      resolveId(source){if(source==="virtual:pow-replay-worker")return "\0pow-replay-worker";},
+      resolveId(source){if(source==="virtual:pow-replay-worker")return "\0pow-replay-worker";if(source==="virtual:pow-flight-worker")return "\0pow-flight-worker";},
       load(id){
+        if(id==="\0pow-flight-worker"){
+          const source=localOutput?"const K="+read("../lab/constants.json")+";\nconst shader="+JSON.stringify(read("../lab/kernel.wgsl"))+";\n"+read("../lab/cpu.js")+"\n"+read("../lab/gpu.js")+"\n"+read("pow-flight-worker.js"):"";
+          return "export default "+JSON.stringify(source)+";";
+        }
         if(id!=="\0pow-replay-worker")return;
         const source="const K="+read("../lab/constants.json")+";\n"+read("../lab/cpu.js")+
           "\nself.onmessage=({data})=>{if(data!== 'verify')return;const job=prepare(K.tests[3]);const digest=hash(job,job.start);self.postMessage({block:job.name,digest,verified:check(job,digest)});};";
@@ -66,4 +71,5 @@ if(hostedOutput){
   if(at<0)throw Error("No script marker");
   page=page.slice(0,at)+'<script src="/echo-voice/bank.js"></script>'+page.slice(at);
 }
-fs.writeFileSync(testOutput || hostedOutput || "NOID-Galaxy-Odyssey.html", page);
+if(localOutput)page=page.replace('<meta name="echo-api"', '<meta name="flight-pow-key" content="LOCAL_FLIGHT_KEY_PLACEHOLDER"><meta name="echo-api"');
+fs.writeFileSync(testOutput || hostedOutput || localOutput || "NOID-Galaxy-Odyssey.html", page);

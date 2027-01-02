@@ -34,3 +34,51 @@ A TCP timeout occurs before authorization. A successful subscription only confir
 - [Source notes and licenses](NOTICE) include the Parano1d field conversion data, Space Grotesk and Suprnova's [protocol](https://noid.suprnova.cc/StratumProtocol) and [vectors](https://noid.suprnova.cc/stratum/noid-poseidon2b-vectors.json).
 
 For browser checks, install Python Playwright and its Chromium browser. Run `python lab/verify.py`. Optionally set `CHECK_WEBGPU=1` for six additional reference checks if the test browser supports WebGPU. Neither path calls a mining pool.
+
+## Optional flight-linked Proof of Work (local desktop edition)
+
+The public NOID Galaxy site remains Explorer / historical replay only. For the
+experimental local edition, use a computer you control with Node.js 22+, Python
+3.9+, and a WebGPU-capable desktop browser. From the repository root:
+
+```sh
+python lab/build.py
+cd odyssey
+npm ci
+node build-local-flight.mjs
+cd ..
+node lab/bridge.mjs
+```
+
+Open the exact **Flight edition** loopback URL printed in the terminal (the
+`/flight/` path). The helper binds to 127.0.0.1 on an ephemeral port, not the
+public internet. The `/` path still opens the separate Romanian diagnostics.
+
+1. Open Galaxy Academy. **Check WebGPU offline** checks a single historical
+   vector; software fallback or failure leaves Explorer available.
+2. Enter only your **public NOID receiving address** and review the disclosure.
+   Explicitly consent and choose **Arm LIVE proof of work**. The address stays
+   in memory until flight starts, is cleared on blur, and is sent to Suprnova
+   only when cutting ore begins and the fresh GPU reference check passes.
+3. Launch an ore mission. Work begins automatically only while within the
+   extraction arc, after the first actual cutter input. Bounded worker batches
+   run at most 512 hashes per dispatch, at least 75 ms between batches, maximum
+   524,288 completed live hashes or 120 seconds. The pool helper additionally
+   enforces a 180-second session cap, a six-second heartbeat timeout, one
+   accepted share or three rejections. Actual hash rate and share likelihood
+   vary; a zero-share flight is normal and cargo is virtual.
+4. Use the visible Stop control, or leave the extraction arc, pause, hide or
+   close the tab, finish the mission or lose connection to stop new work. An
+   already submitted share or dispatched GPU batch may finish before teardown;
+   unreceived confirmations are not counted. Rearming requires fresh consent.
+   Close the helper with Ctrl+C when finished.
+
+The local edition has no public endpoint, no CORS, no wallet secret, no payout
+handling and no automatic mining on load. The pool sees your IP, public address
+and worker identifier. Mining uses electricity and can heat hardware. Keep
+other tabs untrusted and do not share the helper URL/token.
+
+This integration has local protocol/lifecycle tests, not a verified live mining
+session from flight. Actual WebGPU performance and pool acknowledgments require
+an owner-controlled device test. The older separate Galaxy Lab acknowledgment
+does not prove live flight mining. No pool connection is made by offline tests.

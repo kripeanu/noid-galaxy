@@ -33,7 +33,7 @@ I built the following prototypes and prepared the media before the 1–14 Januar
 | [Public homepage](site/) | The December site includes an animated space scene, trailer, hackathon countdown, guide and FAQ. Browsers without WebGL 2 can play Afterglow in 2D. |
 | [Project media](docs/) | Cover, logo, gameplay images, earlier previews and the Odyssey trailer. Two edits of the Odyssey trailer were made. Only the edit with an original score and sound effects is included here. |
 
-**January progress:** Galaxy Academy offers an opt-in historical Poseidon2b check triggered by virtual extraction. This is not live pool mining; the [live opt-in link](#what-i-plan-to-build-during-the-hackathon) remains in development. All current missions work offline without a wallet.
+**January progress:** Galaxy Academy offers an opt-in historical Poseidon2b check triggered by virtual extraction. This is not live pool mining. An experimental [local flight edition](lab/README.md#optional-flight-linked-proof-of-work-local-desktop-edition) implements explicit, bounded WebGPU work via the existing loopback bridge; the integration has offline lifecycle and mocked-protocol tests, not a verified live flight share. All current missions work offline without a wallet.
 
 Odyssey reuses the earlier ship design, sky, soundtrack and Space Grotesk font. It uses Three.js for rendering and Rolldown for bundling. Galaxy Lab uses Suprnova’s published protocol and test vectors, plus field conversion constants from Parano1d. See the [source credits](lab/NOTICE) and [development log](docs/DEVELOPMENT.md).
 
@@ -101,11 +101,11 @@ To reproduce the offline checks, run `python lab/build.py` and `node lab/ref.cjs
 
 During 1–14 January 2027, the first milestone is one mission that connects flight to voluntary proof of work. The pilot should be able to finish with mining switched off. With consent, entering the extraction arc will start small batches of GPU work. Leaving the arc, pausing, switching tabs, disconnecting or ending the mission will stop new work.
 
-- [ ] Check device and pool compatibility before launch and show a visible stop control.
-- [ ] Keep the flight responsive while the GPU is busy.
+- [x] Local edition checks a historical GPU vector before arming and displays a stop control; live pool availability is checked only after extraction begins.
+- [ ] Measure actual flight responsiveness on a physical GPU; work is isolated in a dedicated worker and bounded.
 - [ ] Send a pulse back to Haven only when the pool confirms a share.
 - [x] Explain the offline historical replay and zero live shares in Galaxy Academy and the flight report.
-- [ ] Verify a live consenting flight-to-pool session (not yet implemented).
+- [ ] Verify a consenting live flight-to-pool session on physical hardware (local integration implemented; tests use offline fixtures).
 
 Flight time and cargo will determine the score. A player should be able to set a personal best on a run with no accepted shares.
 

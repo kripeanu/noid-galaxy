@@ -149,3 +149,26 @@ The separate user-run Galaxy Lab remains documented; no live network traffic
 is initiated by flight. The live bridge integration remains outstanding.
 Reference implementation and vectors: lab/cpu.js, lab/constants.json,
 lab/NOTICE. No external data transfer.
+
+### 2 January — Optional local flight-to-pool implementation
+
+A separately built loopback flight edition (see `lab/README.md`) uses the
+existing strictly local TLS bridge and the Galaxy Lab CPU/GPU implementation.
+The hosted and standalone Explorer do not include the live compute worker or a
+bridge token; no public loopback requests are attempted. The local player must
+choose a one-vector hardware preflight, enter a public receiving address and
+explicitly arm one session. The actual cutter input within an ore arc triggers
+a fresh GPU check and then a pool session. Batches of at most 512 hashes,
+75 ms minimum inter-batch delay, 524,288 completed hashes or 120 seconds cap.
+A single pool-acknowledged share ends work, as do three rejections, link loss,
+departure, pause, visibility/blur, end or Stop. In-flight messages after
+cancellation cannot update counters or restart the session. Confirmed completed
+hashes, CPU-verified candidates, acknowledged submissions, pool accepts and
+rejects are separate from virtual cargo; pending acknowledgments are labeled.
+No payouts are promised. Local helper rejects foreign origins, unexpected
+hosts, missing per-run token and CORS requests. Cancellation IDs prevent an
+in-flight start arriving after a stop from opening a connection.
+Tested in Node and browser with a mocked GPU response and a hard offline helper
+that rejects every start/probe. No live connection, mining, API usage, cost,
+wallet, payout or physical GPU performance test was performed. The December
+separate-lab pool acknowledgment is not a flight mining result.
