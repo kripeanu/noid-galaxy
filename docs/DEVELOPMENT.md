@@ -132,3 +132,20 @@ Acceptance: 42 logic tests; fixed-step Nacre route completed both observations a
 Added an authored 2.4 km derelict in the canonical high Haven orbit. Fly a long port-side approach, recover three records from the abandoned cargo carrier (registry, radiator fault, crew evacuation), then transfer and dock at Haven. Original industrial geometry uses instanced draw batches and separate collision envelopes. The external survey view enables close scale comparison with Vesper. Seven new local Buddy cues (92 total), context-specific offline briefing, and saved archive record. No remote API, paid service, pool share or actual mining claim.
 
 Acceptance: 45 logic tests; assisted Ark route recovered all three logs and docked with 5/5 hull in 104.167 local simulated seconds plus approximately 9 seconds of labelled compressed travel. Minimum sampled hull clearance ~200 m on the scripted safe route; collision logic tested separately. Local WebGL frames at desktop 1280×720, 390×844 and 320×665, including the Ark survey camera on desktop. Prior five routes were retained. GPU/hardware performance is not inferred from software Chromium.
+
+### 2 January — Galaxy Academy / bounded historical PoW replay
+
+Explorer launches without mining. On the deck, Galaxy Academy introduces nonce,
+Poseidon2b, target, pool acknowledgment and payout distinctions, with a knowledge
+check. Explicitly arm a single historical replay (not persisted). In a local ore
+mission, the first completed virtual extraction triggers one known-nonce CPU
+reference verification of published block 48700 inside a dedicated worker.
+No GPU mining, nonce search, wallet, network or pool; no real rewards. Leaving
+the extraction arc, opening a modal, ending the mission, hiding/blur/pagehide,
+or the Stop button cancels it. A 15-second timeout terminates a stalled worker.
+The result panel reports historical verification and zero live hashes,
+submissions and acknowledgments, independent of cargo and score.
+The separate user-run Galaxy Lab remains documented; no live network traffic
+is initiated by flight. The live bridge integration remains outstanding.
+Reference implementation and vectors: lab/cpu.js, lab/constants.json,
+lab/NOTICE. No external data transfer.

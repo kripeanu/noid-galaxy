@@ -6,7 +6,16 @@ const testOutput = process.env.NOID_MISSION_TEST_HTML;
 const hostedOutput = process.env.NOID_HOSTED_HTML;
 const bundle = await rolldown({
   input: "main.js",
-  plugins: [
+  plugins: [{
+      name:"offline-historical-replay",
+      resolveId(source){if(source==="virtual:pow-replay-worker")return "\0pow-replay-worker";},
+      load(id){
+        if(id!=="\0pow-replay-worker")return;
+        const source="const K="+read("../lab/constants.json")+";\n"+read("../lab/cpu.js")+
+          "\nself.onmessage=({data})=>{if(data!== 'verify')return;const job=prepare(K.tests[3]);const digest=hash(job,job.start);self.postMessage({block:job.name,digest,verified:check(job,digest)});};";
+        return "export default "+JSON.stringify(source)+";";
+      }
+    },
     ...(testOutput ? [{
       name: "mission-acceptance-test",
       transform(code, id) {
@@ -34,7 +43,7 @@ let page = read("index.html")
       "<!--\n" +
       read("THREE-LICENSE.txt") +
       "\n" +
-      read("assets/SpaceGrotesk.txt") +
+      read("assets/SpaceGrotesk.txt") + "\n" + read("../lab/NOTICE") +
       "\n-->",
   );
 for (const [file, type] of Object.entries({

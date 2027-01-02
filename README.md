@@ -33,7 +33,7 @@ I built the following prototypes and prepared the media before the 1–14 Januar
 | [Public homepage](site/) | The December site includes an animated space scene, trailer, hackathon countdown, guide and FAQ. Browsers without WebGL 2 can play Afterglow in 2D. |
 | [Project media](docs/) | Cover, logo, gameplay images, earlier previews and the Odyssey trailer. Two edits of the Odyssey trailer were made. Only the edit with an original score and sound effects is included here. |
 
-**What remains for January** is the [opt-in link between flight and proof of work](#what-i-plan-to-build-during-the-hackathon). All current missions work offline without a wallet.
+**January progress:** Galaxy Academy offers an opt-in historical Poseidon2b check triggered by virtual extraction. This is not live pool mining; the [live opt-in link](#what-i-plan-to-build-during-the-hackathon) remains in development. All current missions work offline without a wallet.
 
 Odyssey reuses the earlier ship design, sky, soundtrack and Space Grotesk font. It uses Three.js for rendering and Rolldown for bundling. Galaxy Lab uses Suprnova’s published protocol and test vectors, plus field conversion constants from Parano1d. See the [source credits](lab/NOTICE) and [development log](docs/DEVELOPMENT.md).
 
@@ -104,7 +104,8 @@ During 1–14 January 2027, the first milestone is one mission that connects fli
 - [ ] Check device and pool compatibility before launch and show a visible stop control.
 - [ ] Keep the flight responsive while the GPU is busy.
 - [ ] Send a pulse back to Haven only when the pool confirms a share.
-- [ ] Explain the result in Galaxy Academy, including a flight that produced zero shares.
+- [x] Explain the offline historical replay and zero live shares in Galaxy Academy and the flight report.
+- [ ] Verify a live consenting flight-to-pool session (not yet implemented).
 
 Flight time and cargo will determine the score. A player should be able to set a personal best on a run with no accepted shares.
 

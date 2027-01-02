@@ -1,3 +1,5 @@
+import {createReplay,labels as replayLabels} from "./pow-training.js";
+import replayWorkerSource from "virtual:pow-replay-worker";
 import {arkId,arkThermalId,arkRecorderId,arkRelayId,sitesArk,arkEpoch,arkSeparationKm,arkScan,arkClearance,resolveArkContact,buildArk,arkRecords} from "./silent-ark.js";
 import {nacreId,sampleId,relayId,sitesNacre,nacreSky,nacrePlume,sampleStep,transferAU,surfaceClearance,moonCenter} from "./nacre.js";
 import {mountAetherAtlas} from "./aether-atlas.js";
@@ -599,6 +601,7 @@ function setUI() {
   $("distance").hidden = bay;
   $("contract").hidden=bay;
   $("atlasLink").hidden=bay;
+  $("academyLink").hidden=bay;
   $("contract").textContent=stores.Emerald?"✓  Emerald Wake   /   Fly again  ↗":"New mission   /   Emerald Wake  ↗";
   $("sound").innerHTML=svg(audio?"sound":"mute");
   $("paint").hidden = !bay;
@@ -624,7 +627,19 @@ function setUI() {
   updateCompanionDeck();
   if (coarse) $("legend").hidden = true;
 }
+let replayNext=false;
+const training=createReplay({makeWorker:()=>{
+  const url=URL.createObjectURL(new Blob([replayWorkerSource],{type:"text/javascript"}));
+  try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
+},onChange:syncReplay});
+function syncReplay({state,result}=training.snapshot()){
+  const b=$("powStatus");
+  b.hidden=!S||state==="off";b.textContent=replayLabels[state]+(state==="armed"||state==="running"?" · Stop":"");
+  b.disabled=state!=="armed"&&state!=="running";
+  if(state==="verified"&&S&&!modal)note("Historical block 48700 verified · 0 live shares",3);
+}
 function menu(m = "deck") {
+  training.stop();replayNext=false;
   echoVoice.reset();
   launchTime=0;
   $("launchEcho").hidden=true;
@@ -648,6 +663,7 @@ function choose(i) {
   }
 }
 function launch() {
+  training.reset();
   if(audio)armAudio();
   prepareCompanionVoice();
   if(navId===cometId)track(0,0,signal.p);
@@ -695,6 +711,10 @@ function launch() {
   mode = "flight";
   closeModal();
   clearInput();
+  if(replayNext&&!S.science&&!S.pursuit)training.arm();
+  else training.stop();
+  replayNext=false;
+  syncReplay();
   setUI();
   chime(120, 0.74, 0.08, 810);
   cue = "";
@@ -749,6 +769,7 @@ function miningStep(s,dt){
   const f=fields[s.target], site=targetSite(), tool=s.tool;
   const distance=s.p.distanceTo(site.p);
   const near=f && distance<=385 && s.ore<1 && dir.dot(tmp.subVectors(site.p,s.p).normalize())>.81;
+  if(!near&&training.snapshot().state==="running")training.stop();
   s.samples=s.samples.filter(a=>s.age-a.at<.68);
   s.focus=null;
   s.options.length=0;
@@ -789,6 +810,7 @@ function miningStep(s,dt){
     chime(300,.4,.06,60);
   }
   if(result==="break"){
+    if(!document.hidden&&!modal)training.sample();
     const item=tool.cargo.at(-1);
     s.samples.push({p:aim.point,at:s.age,color:site.col});
     burst(aim.point,f.color,28);
@@ -1476,6 +1498,7 @@ function closeModal() {
   sound();
 }
 function dialog(id, section, title, html, actions) {
+  training.stop();
   activeAtlas?.dispose();activeAtlas=null;
   modal = id;
   clearInput();
@@ -1592,6 +1615,8 @@ function flightSettings(){
   $("pilotSensitivity").oninput=change;sync();
 }
 function finish(ok, reason) {
+  training.stop();
+  const replay=training.snapshot();
   const id = (hard ? "expert" : "standard")+(S.ark?"-silent-ark":S.science?"-nacre":S.pursuit?"-emerald":"-veins-")+S.tool.cargo.map(a=>a.name).sort().join("-");
   if(ok){
     if(S.science){
@@ -1635,6 +1660,11 @@ function finish(ok, reason) {
   if (S.visited[3])
     text +=
       "<p><em>Echo log 07</em><br>“We lost the signal on the near side. Follow the pale ring to find Haven again.”</p>";
+  if(!S.science&&!S.pursuit&&replay.state!=="off"){
+    text+='<p><em>Proof of Work / Historical replay</em><br>'+replayLabels[replay.state]+
+      (replay.result?" · Public block 48700 digest matched and is below the historical target.":" · No verified historical check.")+
+      '<br>Live hashes: 0 · Submitted: 0 · Pool accepted: 0 · Payout: none. Virtual cargo is independent.</p>';
+  }
   const endEvent = ok ? (S.ark?"arkSuccess":S.science?"nacreSuccess":S.pursuit ? "cometSuccess" : "success") : "failure";
   const endCaption = flightRadio(endEvent, {reason});
   text += '<p class="echo-end"></p>';
@@ -1835,6 +1865,21 @@ $("expert").onclick = () => {
   setUI();
   chime(hard ? 460 : 260);
 };
+$("academyLink").onclick=academy;
+$("powStatus").onclick=()=>training.stop();
+window.addEventListener("pagehide",()=>training.stop());
+function academy(){
+  dialog("academy","HAVEN PRIME / GALAXY ACADEMY","From ore to proof",
+    '<div class="academy"><p>Mining crystals is a flight skill. Parano1d proof of work is a separate cryptographic process.</p>'+
+    '<div class="academy-flow" aria-hidden="true"><div><small>01</small><b>NONCE</b></div><div><small>02</small><b>DIGEST</b></div><div><small>03</small><b>TARGET</b></div></div><ol><li><b>Work</b> · A miner changes a nonce and computes a Poseidon2b digest.</li><li><b>Target</b> · A digest below a target qualifies; guessing repeatedly costs computing power.</li><li><b>Share</b> · A pool may acknowledge a valid submitted share. That is not a mined block or a guaranteed payout.</li></ol>'+
+    '<div class="academy-box"><small>Training / Offline</small><p>One historical public block (48700), one known nonce, one CPU reference check after your first virtual extraction. No GPU mining, network, account, wallet or reward. Stop anytime; automatically stops on leaving the arc, pausing, hiding the tab or ending the flight.</p><button id="replayArm" class="ghost" aria-pressed="'+replayNext+'">'+(replayNext?"Replay armed for next extraction flight":"Arm one historical replay")+'</button><p id="academyState" role="status">'+(replayNext?"Ready for a local mining flight.":"Explorer mode is default.")+'</p></div>'+
+    '<div class="academy-box"><small>Knowledge check</small><p>What does an accepted pool share prove?</p><div class="row"><button id="answerA" class="ghost">A guaranteed payout</button><button id="answerB" class="ghost">Work met the pool target</button></div><p id="answer" role="status"></p></div>'+
+    '<p>Want actual mining? The separate <a href="https://github.com/kripeanu/noid-galaxy/tree/main/lab" target="_blank" rel="noopener noreferrer">Galaxy Lab local guide ↗</a> explains the explicit hardware test and optional three-minute pool session. It requires your hardware and a public receiving address; it is not connected to this flight yet. Never enter wallet secrets.</p></div>',
+    [["Back to flight deck",closeModal]]);
+  $("replayArm").onclick=()=>{replayNext=!replayNext;$("replayArm").textContent=replayNext?"Replay armed for next extraction flight":"Arm one historical replay";$("replayArm").setAttribute("aria-pressed",String(replayNext));$("academyState").textContent=replayNext?"Ready for a local mining flight.":"Explorer mode is default.";};
+  $("answerA").onclick=()=>{$("answer").textContent="Not quite. A valid share is evidence of work, not a payout.";};
+  $("answerB").onclick=()=>{$("answer").textContent="Correct. The pool acknowledged work meeting its target; payouts follow separate rules.";};
+}
 $("deck").onclick = () => menu();
 $("bay").onclick = () => menu("bay");
 $("brand").onclick = () => (S ? pause() : menu());
@@ -1912,6 +1957,7 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => delete keys[e.code]);
 function unfocus() {
+  training.stop();
   if (S && !modal) pause();
   clearInput();
 }

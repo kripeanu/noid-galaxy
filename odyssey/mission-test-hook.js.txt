@@ -94,3 +94,25 @@ window.runArkMission=(previewStage=-1)=>{
  }
  return {route,elapsed,peakScan,minClearance,fragments:S.fragments,age:S.age,hp:S.hp,heading:$("heading").textContent,category:$("category").textContent,content:$("content").textContent,persisted:JSON.parse(localStorage.getItem("noid-odyssey-1")||"{}"),p:S.p.toArray(),v:S.v.length(),modal};
 };
+window.runReplayToExtraction=()=>{
+  // The Academy button armed this session. Do not call menu() (which disarms).
+  navId=1;hard=false;
+  const oldRandom=crypto.getRandomValues.bind(crypto);
+  crypto.getRandomValues=a=>{a[0]=17;return a;};
+  try{launch();if(launchTime)clearBay();}finally{crypto.getRandomValues=oldRandom;}
+  const dt=1/30;let elapsed=0,dodgeUntil=0,dodgeKey="";
+  while(!modal&&S.tool.cargo.length===0&&elapsed<330){
+    for(const key of ["KeyA","KeyD","KeyQ","KeyE","KeyX"])delete keys[key];
+    if(S.focus)keys.KeyX=true;
+    else if(S.warning&&elapsed>=dodgeUntil){
+      const offset=S.warning.p.clone().sub(S.p);
+      dodgeKey=offset.x*Math.cos(S.yaw)+offset.z*Math.sin(S.yaw)>=0?"KeyQ":"KeyE";
+      dodgeUntil=elapsed+1.15;
+    }
+    if(elapsed<dodgeUntil)keys[dodgeKey]=true;
+    time+=dt;update(dt);elapsed+=dt;
+  }
+  clearInput();return {cargo:S.tool.cargo.length,replay:training.snapshot()};
+};
+window.replaySnapshot=()=>training.snapshot();
+window.replayFinish=()=>finish(false,"Test termination");
